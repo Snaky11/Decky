@@ -202,6 +202,9 @@ fn main() {
             })
             .build(app)?;
             if let Some(window) = app.get_webview_window("main") {
+                if let Some(icon) = app.default_window_icon() {
+                    window.set_icon(icon.clone())?;
+                }
                 window_state(&window);
             }
             app.manage(retro::Runtime::default());

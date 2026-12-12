@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ExternalLink, FolderPlus, Plus, RefreshCw, X } from
 import { Mark, Wordmark } from './brand';
 import { call, platforms, sections, type NoticeKind, type Section, type Settings } from './model';
 import { AppearanceControls } from './appearance';
-import { ReleaseHistory } from './release';
+import { ReleaseHistory, version } from './release';
 import { ControllerSettings } from './controller-settings';
 
 type SettingsPanel = 'Appearance' | 'Application' | 'Library' | 'Emulation' | 'Dashboard' | 'Controller' | 'Notifications' | 'Privacy' | 'Data' | 'About'|'Workshop'|'Updates';
@@ -129,12 +129,12 @@ export function SettingsPage({settings, save, scan, scanning, chooseDirectory, d
         <Row title="Reset settings"><button className="button danger" onClick={() => dataAction('reset')}>Reset settings</button></Row>
       </>}
       {panel === 'About' && <>
-        <div className="about-brand"><Mark/><Wordmark/><span>0.5.0</span><p>Shuffle less. Play more.</p></div>
+        <div className="about-brand"><Mark/><Wordmark/><span>{version}</span><p>Shuffle less. Play more.</p></div>
         <Row title="Credits" description="Decky mark supplied by the project owner. Built with Tauri, React, SQLite and Lucide."><span/></Row>
         <ReleaseHistory/>
         <Row title="Decky Discord" description={settings.discord ? 'Open the configured invite in your browser.' : 'Set the official invite to enable the community button.'}><button className="button" disabled={!settings.discord} onClick={discord}>Open Discord <ExternalLink size={15}/></button></Row>
         <form className="invite-form" onSubmit={async e => {e.preventDefault(); await save({discord:invite.trim()});}}>
-          <label className="field">Community invite<input type="url" value={invite} placeholder="https://discord.gg/…" onChange={e => setInvite(e.target.value)}/></label><button className="button">Save invite</button>
+          <label className="field">Community invite<input type="url" value={invite} placeholder="Use the official Decky invite" onChange={e => setInvite(e.target.value)}/></label><button className="button">Save invite</button>
         </form>
       </>}
     </section>

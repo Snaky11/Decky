@@ -6,6 +6,7 @@ use std::{
 };
 
 pub type Result<T> = std::result::Result<T, String>;
+pub const OFFICIAL_DISCORD_INVITE: &str = "https://discord.gg/BTayR575gh";
 pub const PLATFORMS: [&str; 6] = [
     "Steam",
     "Epic Games",
@@ -74,7 +75,7 @@ impl Default for Settings {
             dashboard: ["continue", "recent", "favorites", "added"]
                 .map(str::to_owned)
                 .to_vec(),
-            discord: String::new(),
+            discord: OFFICIAL_DISCORD_INVITE.into(),
             appearance: Default::default(),
             widget_sizes: Default::default(),
             quick_games: Vec::new(),
@@ -277,9 +278,13 @@ pub fn settings(db: &Connection) -> Result<Settings> {
         })
         .optional()
         .map_err(error)?;
-    raw.map_or(Ok(Settings::default()), |s| {
+    let mut settings = raw.map_or(Ok(Settings::default()), |s| {
         serde_json::from_str(&s).map_err(error)
-    })
+    })?;
+    if settings.discord.is_empty() {
+        settings.discord = OFFICIAL_DISCORD_INVITE.into();
+    }
+    Ok(settings)
 }
 
 pub fn put_settings(db: &Connection, settings: &Settings) -> Result<()> {

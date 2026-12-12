@@ -10,7 +10,7 @@ import { Details, Library, Upcoming } from './pages';
 import { Dashboard } from './dashboard';
 import { Statistics } from './statistics';
 import { Performance } from './performance';
-import { UpdateControls, type Release } from './release';
+import { UpdateControls, version, type Release } from './release';
 import { SettingsPage } from './settings';
 import { Dialog } from './widgets';
 import { BigPicture, picturePages, type PicturePage } from './big-picture';
@@ -391,7 +391,7 @@ function App() {
         <footer className="sidebar-footer">
           <button className="discord" aria-label="Enter Big Picture" title="Enter Big Picture (F10)" onClick={()=>void setPictureMode(true)}><Gamepad2 size={18}/><span>Big Picture</span></button>
           <button className="discord" disabled={!data?.settings.discord} onClick={discord} title={data?.settings.discord ? 'Decky community' : 'Add the official invite in Settings → About'} aria-label="Decky Discord community"><MessageCircle size={18}/><span>Discord community</span></button>
-          <div className="version"><span>Decky</span><span>v0.5.0</span></div>
+          <div className="version"><span>Decky</span><span>v{version}</span></div>
         </footer>
       </aside>
       <main ref={scroller} id="content">

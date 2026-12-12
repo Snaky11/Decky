@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 - Minor fixes
+
+- Added the official Decky Discord invite to the community button for new and existing profiles that use the default.
+- Restored the three-card Decky logo with its star cutout in the Windows taskbar, tray, and installer.
+
 ## 0.5.0 — The Workshop Update
 
 - Added local Workshop and My Workshop, four official creations, preview and install flows, favorites, drafts, history, and restoration of the previous installed version.

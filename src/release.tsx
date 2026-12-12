@@ -5,8 +5,9 @@ import { Dialog } from './widgets';
 import type { Notify } from './workshop';
 
 export type Release={version:string;notes:string|null;size:number|null};
-export const version='0.5.0';
+export const version='0.5.1';
 const history:Record<string,string[]>={
+  '0.5.1':['Added the official Decky Discord invite.','Restored the original Decky logo in Windows.'],
   '0.5.0':['Workshop packages, Theme Studio, Dashboard Studio, and local artwork management.','Optional community Workshop with moderation.','Stable and beta channels with signed downloads and separate install confirmation.'],
   '0.4.0':['Emulator Manager, retro library, emulator tracking, and saved-game backups.'],
   '0.3.0':['Big Picture, controller navigation, R3 scrolling, Shuffle, and game handoff.'],

@@ -1,8 +1,8 @@
-# Decky 0.5.0 — The Workshop Update
+# Decky 0.5.1 — Minor fixes
 
 **Shuffle less. Play more.**
 
-Decky 0.5.0 updates the existing per-user Windows installation. See [MIGRATION.md](MIGRATION.md) for profile compatibility and backup instructions.
+Decky 0.5.1 updates the existing per-user Windows installation. It adds the official Discord invite and restores the three-card Windows icon. See [MIGRATION.md](MIGRATION.md) for profile compatibility and backup instructions.
 
 ## Workshop Update
 
