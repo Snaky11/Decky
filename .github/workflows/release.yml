@@ -1,0 +1,61 @@
+name: Windows release checks
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      DECKY_WORKSHOP_URL: ${{ vars.DECKY_WORKSHOP_URL }}
+      DECKY_WORKSHOP_PUBLISHABLE_KEY: ${{ vars.DECKY_WORKSHOP_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
+      - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: node --test supabase/functions/workshop/validation.test.ts supabase/functions/workshop/api.test.ts
+      - name: Check version for release tags
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($version.Contains('+') -or $env:GITHUB_REF_NAME -ne "v$version") {
+            throw 'The release tag must match Decky’s version and omit build metadata.'
+          }
+      - name: Install native x64 NSIS
+        id: nsis
+        uses: negrutiu/nsis-install@v2
+        with:
+          arch: amd64
+          version: v3.13.7507.353
+      - name: Build unsigned Windows test artifacts
+        shell: pwsh
+        env:
+          NSIS_PATH: ${{ steps.nsis.outputs.instdir }}
+        run: npm run tauri build -- --ci --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Decky-Windows-x64-unsigned-ci
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/decky.exe
+            src-tauri/target/release/bundle/nsis/*_x64-setup.exe
+      - name: Release approval reminder
+        shell: pwsh
+        run: |
+          'GitHub Actions verifies and builds only. The release maintainer signs locally with scripts/Prepare-UpdateRelease.ps1 and creates a GitHub draft.' >> $env:GITHUB_STEP_SUMMARY

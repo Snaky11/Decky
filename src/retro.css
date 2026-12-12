@@ -1,0 +1,23 @@
+.retro-screen .section-heading { gap:.8rem; flex-wrap:wrap; }
+.retro-screen .tabs { margin-bottom:1rem; }
+.retro-consoles { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));gap:.65rem;margin-bottom:1.4rem; }
+.retro-console { justify-content:flex-start;text-align:left;min-height:4.4rem;white-space:normal;gap:.75rem; }
+.retro-console[aria-pressed=true] { border-color:var(--accent); }
+.retro-console span,.retro-path small { display:block; }
+.retro-console small { display:block;margin-top:.18rem; }
+.retro-console small,.retro-path small { color:var(--muted);font-weight:500; }
+.retro-grid { margin-bottom:.9rem; }
+.bp-content .retro-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--bp-cover)),1fr)); }
+.retro-path { overflow-wrap:anywhere; }
+.retro-settings .setting-row { align-items:center;gap:.6rem; }
+.retro-settings .setting-row>span:first-child { min-width:0; }
+.retro-settings .setting-row p { margin-top:.2rem; }
+.retro-settings .experience-panel { margin:.65rem 0; }
+.retro-settings .section-heading { flex-wrap:wrap;gap:.85rem; }
+.retro-manager { width:min(66rem,calc(100vw - 2rem)); }
+.retro-dialog .field { margin-top:.75rem; }
+.retro-results { margin:1rem 0;display:grid;gap:.25rem; }
+.retro-checks .chip { display:flex;gap:.4rem;align-items:center; }
+.retro-game-settings > p { margin:.65rem 0; }
+.retro-game-settings > .button { margin-top:.65rem; }
+.retro-game-settings .field select { max-width:100%; }

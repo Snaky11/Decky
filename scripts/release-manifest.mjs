@@ -1,0 +1,30 @@
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { compare } from "../supabase/functions/workshop/validation.ts";
+
+const config=JSON.parse(await readFile("src-tauri/tauri.conf.json","utf8"));
+const version=config.version;
+const tag=process.env.GITHUB_REF_NAME??`v${version}`;
+if(!tag||tag!==`v${version}`||version.includes('+'))throw Error("The release tag must match the Tauri version without build metadata.");
+compare(version,version);
+const beta=version.includes("-");
+const source=process.env.DECKY_RELEASE_BUNDLE??"src-tauri/target/release/bundle/nsis";
+const destination=process.env.DECKY_RELEASE_OUTPUT??"release-out";
+const matches=(await readdir(source)).filter(name=>name.endsWith("_x64-setup.exe")&&name.includes(`_${version}_`));
+if(matches.length!==1)throw Error("Expected one x64 installer for this tag.");
+const installer=matches[0];
+const signature=(await readFile(join(source,`${installer}.sig`),"utf8")).trim();
+if(!signature)throw Error("The updater signature is missing.");
+const repo=process.env.GITHUB_REPOSITORY??"Snaky11/Decky";
+if(!repo||!/^[-\w.]+\/[-\w.]+$/.test(repo))throw Error("Missing GitHub repository identifier.");
+const changelog=await readFile("CHANGELOG.md","utf8");
+const header=changelog.indexOf(`\n## ${version} `);
+const next=changelog.indexOf("\n## ",header+4);
+if(header<0)throw Error("Add release notes for the tagged version.");
+const notes=changelog.slice(header+1,next<0?undefined:next).trim();
+const url=`https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(basename(installer))}`;
+const size=(await stat(join(source,installer))).size;
+await mkdir(destination,{recursive:true});
+await writeFile(join(destination,"notes.md"),notes);
+await writeFile(join(destination,beta?"latest-beta.json":"latest.json"),JSON.stringify({version,notes,pub_date:new Date().toISOString(),size,
+  platforms:{"windows-x86_64":{url,signature}}},null,2));

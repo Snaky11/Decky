@@ -1,0 +1,4 @@
+project_id = "decky-workshop"
+
+[functions.workshop]
+verify_jwt = false
