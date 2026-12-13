@@ -10,7 +10,8 @@ use std::fs;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
-pub const WIDGETS: [&str; 9] = [
+pub const WIDGETS: [&str; 10] = [
+    "friends",
     "continue",
     "recent",
     "favorites",

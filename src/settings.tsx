@@ -6,8 +6,8 @@ import { AppearanceControls } from './appearance';
 import { ReleaseHistory, version } from './release';
 import { ControllerSettings } from './controller-settings';
 
-type SettingsPanel = 'Appearance' | 'Application' | 'Library' | 'Emulation' | 'Dashboard' | 'Controller' | 'Notifications' | 'Privacy' | 'Data' | 'About'|'Workshop'|'Updates';
-const panels: SettingsPanel[] = ['Appearance', 'Application', 'Library', 'Emulation', 'Dashboard', 'Controller', 'Notifications', 'Privacy', 'Data', 'About','Workshop','Updates'];
+type SettingsPanel = 'Appearance' | 'Application' | 'Library' | 'Emulation' | 'Dashboard' | 'Controller' | 'Notifications' | 'Account' | 'Privacy' | 'Data' | 'About'|'Workshop'|'Updates';
+const panels: SettingsPanel[] = ['Appearance', 'Application', 'Library', 'Emulation', 'Dashboard', 'Controller', 'Notifications', 'Account', 'Privacy', 'Data', 'About','Workshop','Updates'];
 const notices: [NoticeKind,string][] = [['games','Newly detected games'],['scan','Library scan results'],['themes','Theme imports'],['backup','Backup completion'],['errors','Application errors'],['updates','Available updates'],['general','Other confirmations']];
 const accents = ['#cefa75', '#7ed8f7', '#c2a1fa', '#f6a6bf', '#ffc679'];
 
@@ -19,14 +19,14 @@ function Toggle({checked, onChange, title}: {checked: boolean; onChange: (value:
   return <button className="switch" type="button" role="switch" aria-label={title} aria-checked={checked} onClick={() => onChange(!checked)}><span/></button>;
 }
 
-export function SettingsPage({settings, save, scan, scanning, chooseDirectory, dataAction, discord, dashboard, fullscreen, toggleFullscreen, previewStartup, chooseBackground, notify, enterBig, emulation, workshop, updates}: {
+export function SettingsPage({settings, save, scan, scanning, chooseDirectory, dataAction, discord, dashboard, fullscreen, toggleFullscreen, previewStartup, chooseBackground, notify, enterBig, emulation, workshop, updates, account, privacy}: {
   settings: Settings; save: (patch: Partial<Settings>) => Promise<boolean>; scan: () => void; scanning: boolean;
   chooseDirectory: () => void; dataAction: (action: string) => void; discord: () => void; dashboard: boolean;
   fullscreen: boolean; toggleFullscreen: () => void; previewStartup: () => void;
   chooseBackground:()=>void;notify:(message:string,error?:boolean,kind?:NoticeKind)=>void;
   enterBig:()=>void;
   emulation:ReactNode;
-  workshop:ReactNode;updates:ReactNode;
+  workshop:ReactNode;updates:ReactNode;account:ReactNode;privacy:ReactNode;
 }) {
   const [panel, setPanel] = useState<SettingsPanel>(dashboard ? 'Dashboard' : 'Appearance');
   const [invite, setInvite] = useState(settings.discord);
@@ -90,7 +90,7 @@ export function SettingsPage({settings, save, scan, scanning, chooseDirectory, d
       {panel === 'Library' && <>
         {toggle('autoscan','Scan on startup')}
         {toggle('artwork','Download artwork','Fetch Steam and Epic Games artwork when local images are unavailable.')}
-        <Row title="Scan for installed games"><button className="button" onClick={scan} disabled={scanning}><RefreshCw size={16} className={scanning ? 'spin' : ''}/>{scanning ? 'Scanning…' : 'Rescan library'}</button></Row>
+        <Row title="Scan for installed games"><button className="button" onClick={scan} disabled={scanning}><RefreshCw size={16} className={scanning ? 'spin' : ''}/>{scanning ? 'Scanningâ€¦' : 'Rescan library'}</button></Row>
         <div className="setting-subgroup"><h3>Platform detection</h3>
           {platforms.map(p => <Row key={p} title={p}><Toggle title={`Detect ${p}`} checked={settings.platforms.includes(p)} onChange={on => void save({platforms:on ? [...settings.platforms,p] : settings.platforms.filter(v => v !== p)})}/></Row>)}
         </div>
@@ -112,14 +112,18 @@ export function SettingsPage({settings, save, scan, scanning, chooseDirectory, d
       {panel==='Notifications'&&notices.map(([key,title])=><Row key={key} title={title}>
         <Toggle checked={!settings.mutedNotifications.includes(key)} title={title} onChange={enabled=>void save({mutedNotifications:enabled?settings.mutedNotifications.filter(v=>v!==key):[...settings.mutedNotifications,key]})}/>
       </Row>)}
+      {panel==='Account'&&account}
       {panel==='Privacy'&&<>
+        {privacy}
         <form className="invite-form" onSubmit={e=>{e.preventDefault();void save({discordApplicationId:discordId.trim()});}}>
           <label className="field">Discord Application ID<input inputMode="numeric" maxLength={21} pattern="[0-9]{17,21}" value={discordId}
             onChange={e=>setDiscordId(e.target.value)} placeholder="Public Application ID"/></label><button className="button">Save application ID</button>
         </form>
         <Row title="Discord Rich Presence" description={presence?'Share browsing or play activity with your Discord desktop client. Mark individual games private in their journals.':
-          presence===null?'Checking the configuration…':'Add a public Discord Application ID to enable Rich Presence.'}>
-          {presence?<Toggle checked={settings.richPresence} title="Discord Rich Presence" onChange={richPresence=>void save({richPresence})}/>:<span className="muted">Unavailable</span>}
+          presence===null?'Checking the configurationâ€¦':'Add a public Discord Application ID to enable Rich Presence.'}>
+          <Toggle checked={settings.richPresence} title="Discord Rich Presence" onChange={richPresence=>void save({richPresence})}/>
+          {!presence&&<p className="muted">Add the Decky Discord application ID to connect to Discord.</p>}
+          <Toggle checked={settings.discordShareGame} title="Share the game I’m playing on Discord" onChange={discordShareGame=>void save({discordShareGame})}/>
         </Row>
       </>}
       {panel === 'Data' && <>

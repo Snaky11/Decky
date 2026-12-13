@@ -1,20 +1,20 @@
 import { invoke } from '@tauri-apps/api/core';
 
 export const platforms = ['Steam', 'Epic Games', 'Xbox', 'EA', 'Ubisoft Connect', 'GOG'] as const;
-export const sections = {continue: 'Continue playing', recent: 'Recently played', favorites: 'Favorite games', added: 'Recently added', statistics:'Gaming statistics', hardware:'Hardware monitoring', quick:'Quick launch', shuffle:'Random game picker',retro:'Retro gaming statistics'} as const;
+export const sections = {continue: 'Continue playing', recent: 'Recently played', favorites: 'Favorite games', added: 'Recently added', statistics:'Gaming statistics', hardware:'Hardware monitoring', quick:'Quick launch', shuffle:'Random game picker',retro:'Retro gaming statistics',friends:'Friends activity'} as const;
 export const defaultWidgets: Section[] = ['continue','recent','favorites','added'];
 export const statusNames = {'not-started':'Not started',playing:'Playing',completed:'Completed','on-hold':'On hold',dropped:'Dropped'} as const;
 export type GameStatus = keyof typeof statusNames;
 export type NoticeKind = 'games'|'scan'|'themes'|'backup'|'errors'|'updates'|'general';
 export type Appearance = {palette:'original'|'midnight'|'graphite'|'frost'|'oled';coverSize:number;sidebarWidth:number;compact:boolean;speed:number;radius:number;backgroundBlur:number;backgroundOpacity:number;backgroundEnabled:boolean};
 export type Section = keyof typeof sections;
-export type Page = 'Home' | 'Library' | 'Statistics' | 'Performance' | 'Workshop' | 'Friends' | 'Settings' | 'Updates';
+export type Page = 'Home' | 'Library' | 'Statistics' | 'Performance' | 'Workshop' | 'Friends' | 'Profile' | 'Settings' | 'Updates';
 export type Settings = {
   theme: 'dark' | 'light' | 'system'; accent: string; scale: number; animations: boolean; splash: boolean; splashAlwaysAnimate: boolean;
   autostart: boolean; minimizeTray: boolean; closeTray: boolean; remember: boolean; autoscan: boolean;
   artwork: boolean; platforms: string[]; directories: string[]; dashboard: Section[]; discord: string;
   appearance: Appearance; widgetSizes: Partial<Record<Section,1|2>>; quickGames: string[];
-  monitorMs: number; richPresence: boolean; discordApplicationId:string; mutedNotifications: NoticeKind[];
+  monitorMs: number; richPresence: boolean; discordShareGame: boolean; discordApplicationId:string; mutedNotifications: NoticeKind[];
   controller: ControllerSettings;
   emulation: Emulation;
   updates:{channel:'stable'|'beta';autoCheck:boolean};

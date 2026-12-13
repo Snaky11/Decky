@@ -1,4 +1,12 @@
-# Upgrading to Decky 0.5.0
+# Decky data migrations
+
+## 0.5.x to 0.6.0
+
+The per-user Windows application identifier and SQLite schema stay the same. Older preferences load with defaults for new fields. An existing Discord Rich Presence preference and application ID are retained. A missing master preference defaults to enabled, while sharing individual games stays off until enabled. Account credentials are stored separately in a Windows DPAPI-protected file. Local application backups remain independent of the online account export.
+
+Apply `supabase/migrations/202612130001_connected.sql` after the existing Workshop migration. It adds connected tables and authorization functions without changing existing Workshop owners. Use the same Supabase project and sign in with the existing Workshop identity to keep creator ownership. Back up the hosted project before applying the migration and verify on a staging copy. Deploy the updated Workshop Edge Function after the database migration succeeds.
+
+## Upgrading to Decky 0.5.0
 
 Quit Decky from the tray and run the Windows x64 installer. Decky retains the `app.decky.launcher` identifier, per-user NSIS installation, and application data location under `%LOCALAPPDATA%\app.decky.launcher`.
 

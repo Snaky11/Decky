@@ -1,3 +1,4 @@
+import { useConnected } from './connected-state';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { ArrowDown, ArrowUp, Boxes, Download, ExternalLink, Heart, ImagePlus, LayoutTemplate, Palette, Pencil, Plus, Search, Upload, X } from 'lucide-react';
@@ -284,7 +285,8 @@ function Creation({item,pack,data,action,exportPack,edit,duplicate,close,notify,
   </Dialog>;
 }
 type RemoteStatus={configured:boolean;displayName:string|null};
-export function Workshop({data,notify,save,discord,big=false,manage=false}:{
+export function Workshop({data,notify,save,discord,big=false,manage=false,studioActive}:{
+  studioActive?:(active:boolean)=>void;
   data:Snapshot;notify:Notify;save:(patch:Partial<Settings>)=>Promise<boolean>;discord:()=>void;big?:boolean;manage?:boolean;
 }) {
   const [catalog,setCatalog]=useState<Catalog>({items:[],history:[],storage:0});
@@ -295,6 +297,10 @@ export function Workshop({data,notify,save,discord,big=false,manage=false}:{
   const [limit,setLimit]=useState(24);
   const [selected,setSelected]=useState<Pack>();
   const [editing,setEditing]=useState<Pack>();
+  useEffect(()=>{
+    studioActive?.(editing?.content.type==='theme'||editing?.content.type==='big-picture-theme');
+    return ()=>studioActive?.(false);
+  },[editing?.content.type,studioActive]);
   const [incoming,setIncoming]=useState<Pack>();
   const [publish,setPublish]=useState<Pack>();
   const [reset,setReset]=useState(false);
@@ -312,7 +318,8 @@ export function Workshop({data,notify,save,discord,big=false,manage=false}:{
     refresh();
     void call<RemoteStatus>('workshop_online_status').then(result=>{if(live)setStatus(result);}).catch(()=>{});
     const sub=listen('workshop-changed',()=>{previews.clear();refresh();});
-    return()=>{live=false;void sub.then(stop=>stop()).catch(()=>{});};
+    const account=listen('decky-account-changed',()=>{void call<RemoteStatus>('workshop_online_status').then(result=>{if(live)setStatus(result);}).catch(()=>{});});
+    return()=>{live=false;void sub.then(stop=>stop()).catch(()=>{});void account.then(stop=>stop()).catch(()=>{});};
   },[notify]);
   const show=(id:string)=>void run(async()=>setSelected(await call<Pack>('workshop_get',{id})));
   const create=(category:Kind)=>setEditing(newPack(category,data));
@@ -429,6 +436,7 @@ function Publish({pack,status,close,notify}:{pack:Pack;status:RemoteStatus;close
 function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=false}:{
   catalog:Catalog;status:RemoteStatus;setStatus:(status:RemoteStatus)=>void;notify:Notify;install:(pack:Pack)=>void;data?:Snapshot;offered?:boolean;
 }){
+  const connected=useConnected();
   const [items,setItems]=useState<Remote[]>([]);
   const [mine,setMine]=useState<Remote[]>([]);
   const [sort,setSort]=useState('featured');
@@ -449,16 +457,21 @@ function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=fa
   const [message,setMessage]=useState('');
   const [remove,setRemove]=useState<Remote>();
   const [owned,setOwned]=useState(false);
-  const input={sort,kind,search,page};
+  const [favoritesOnly,setFavoritesOnly]=useState(false);
+  const [creator,setCreator]=useState('');
+  const input={sort,kind,search,page,creator};
   function refreshMine(){if(status.displayName)void onlineCall<{items:Remote[]}>('private').then(v=>setMine(v.items)).catch(e=>notify(text(e),true));}
   useEffect(()=>{
     let live=true;
     setMessage('Loading community creations…');
-    void onlineCall<{items:Remote[];shareBase:string}>('list',input).then(result=>{
-      if(live){setItems(result.items);setShareBase(result.shareBase);setMessage(result.items.length?'':'No approved creations match this view.');}
+    const fetchItems=favoritesOnly&&connected
+      ?connected.execute<{items:Remote[];shareBase?:string}>('workshopFavorites',{},false)
+      :onlineCall<{items:Remote[];shareBase?:string}>('list',input);
+    void fetchItems.then(result=>{
+      if(live){setItems(result.items);if(result.shareBase)setShareBase(result.shareBase);setMessage(result.items.length?'':favoritesOnly?'No account favorites yet.':'No approved creations match this view.');}
     }).catch(error=>{if(live){setItems([]);setMessage(text(error));}});
     return()=>{live=false;};
-  },[sort,kind,search,page]);
+  },[sort,kind,search,page,creator,favoritesOnly,connected?.community?.workshopFavorites.join(',')]);
   useEffect(()=>{refreshMine();},[status.displayName]);
   async function perform(job:()=>Promise<void>){setBusy(true);try{await job();}catch(e){notify(text(e),true);}finally{setBusy(false);}}
   const share=selected&&shareBase?`${shareBase}?id=${encodeURIComponent(selected.id)}`:'';
@@ -466,24 +479,28 @@ function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=fa
   return <section className="section">
     <div className="buttons">{!offered&&(status.displayName?<><span className="muted">Signed in as {status.displayName}</span><button className="button" onClick={()=>void perform(async()=>{setStatus(await onlineCall('logout'));setMine([]);setOwned(false);})}>Sign out</button>
       <button className="button" aria-pressed={owned} onClick={()=>setOwned(!owned)}>My submissions</button></>:<button className="button" onClick={()=>setSigning(true)}>Creator sign-in</button>)}
+      {!offered&&connected?.community?.profile&&<button className="button" aria-pressed={favoritesOnly} onClick={()=>{setOwned(false);setFavoritesOnly(!favoritesOnly);setPage(0);}}>Account favorites</button>}
       {!!data?.settings.discord&&<button className="button" onClick={()=>void call('open_discord').catch(e=>notify(text(e),true))}>Community showcase and support</button>}</div>
     {owned?<div className="experience-panel section"><h2>My submissions</h2>{!mine.length&&<p className="muted">No submissions yet.</p>}{mine.map(entry=><div className="setting-row" key={entry.id}><span><strong>{entry.name}</strong><p>{entry.status} · v{entry.version}</p></span><button className="button danger" disabled={entry.status==='removed'} onClick={()=>setRemove(entry)}>Remove listing</button></div>)}</div>:<>
-      <form className="library-controls" onSubmit={e=>{e.preventDefault();setSearch(query);setPage(0);}}>
+      {!favoritesOnly&&<form className="library-controls" onSubmit={e=>{e.preventDefault();setSearch(query);setPage(0);}}>
         <label className="searchbox"><Search size={17}/><input aria-label="Search community creations" value={query} type="search" onChange={e=>setQuery(e.target.value)}/></label>
         <button className="button">Search</button>
         <select aria-label="Community ordering" value={sort} onChange={e=>{setSort(e.target.value);setPage(0);}}><option value="featured">Featured</option><option value="trending">Trending</option><option value="downloads">Most downloaded</option><option value="latest">Recently published</option><option value="rating">Top rated</option></select>
         <select aria-label="Community category" value={kind} onChange={e=>{setKind(e.target.value);setPage(0);}}><option value="">All categories</option>{Object.entries(categories).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select>
-      </form>
+      </form>}
+      {creator&&<button className="button" onClick={()=>{setCreator('');setPage(0);}}>Clear creator filter for @{creator}</button>}
       {message&&<p className="muted" role="status">{message}</p>}
       <div className="work-grid">{items.map(item=><button key={item.id} className="work-card" onClick={()=>{setSelected(item);setShowShare(false);}}>
         <div className="work-card-image art-generic"><Boxes size={36}/></div>
         <div className="work-card-text"><strong>{item.name}</strong><span>{item.creator} · {categories[item.kind]}</span>{item.featured&&<small>Featured</small>}</div>
       </button>)}</div>
-      <div className="buttons"><button className="button" disabled={page===0} onClick={()=>setPage(page-1)}>Previous</button><button className="button" disabled={items.length!==24} onClick={()=>setPage(page+1)}>Next</button></div>
+      {!favoritesOnly&&<div className="buttons"><button className="button" disabled={page===0} onClick={()=>setPage(page-1)}>Previous</button><button className="button" disabled={items.length!==24} onClick={()=>setPage(page+1)}>Next</button></div>}
     </>}
     {selected&&<Dialog title={selected.name} close={()=>setSelected(undefined)} className="controller-dialog workshop-dialog">
       <p className="muted">{selected.creator} · {categories[selected.kind]} · v{selected.version} · Decky {selected.min_version} or newer</p>
+      {/^[a-z][a-z0-9_]{2,23}$/.test(selected.creator)&&<button className="button" onClick={()=>{setCreator(selected.creator);setPage(0);setSelected(undefined);}}>Browse this creator</button>}
       <p>{selected.description}</p><p className="muted">{selected.published_at&&`Published ${new Date(selected.published_at).toLocaleDateString()} · `}Updated {new Date(selected.updated_at).toLocaleDateString()}</p>
+      {connected?.community?.profile&&<button className="button" disabled={busy} onClick={()=>void perform(async()=>{await connected.execute('workshopFavorite',{entry:selected.id,favorite:!connected.community?.workshopFavorites.includes(selected.id)});})}>{connected.community.workshopFavorites.includes(selected.id)?'Remove account favorite':'Save to account favorites'}</button>}
       <p className="muted">{selected.downloads} downloads{selected.rating!==null&&` · ${selected.rating.toFixed(1)} / 5 from ${selected.rating_count} ratings`}</p>
       <div className="buttons"><button className="button primary" disabled={busy||installed?.version===selected.version} onClick={()=>void perform(async()=>{install(await onlineCall<Pack>('download',{id:selected.id}));setSelected(undefined);})}>
         {installed?installed.version===selected.version?'Installed':'Preview update':'Download and preview'}</button>

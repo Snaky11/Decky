@@ -715,9 +715,10 @@ dependencies = [
 
 [[package]]
 name = "decky"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
+ "getrandom 0.4.4",
  "image",
  "libloading",
  "open",
@@ -727,6 +728,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sha2",
  "sysinfo",
  "tauri",
  "tauri-build",

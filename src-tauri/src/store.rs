@@ -47,6 +47,7 @@ pub struct Settings {
     pub quick_games: Vec<String>,
     pub monitor_ms: u16,
     pub rich_presence: bool,
+    pub discord_share_game: bool,
     pub discord_application_id: String,
     pub controller: crate::controller::Preferences,
     pub emulation: crate::retro::Preferences,
@@ -80,7 +81,8 @@ impl Default for Settings {
             widget_sizes: Default::default(),
             quick_games: Vec::new(),
             monitor_ms: 2000,
-            rich_presence: false,
+            rich_presence: true,
+            discord_share_game: false,
             discord_application_id: String::new(),
             controller: Default::default(),
             emulation: Default::default(),
@@ -392,7 +394,8 @@ mod tests {
         assert_eq!(settings.scale, 110);
         assert_eq!(settings.dashboard, ["favorites"]);
         assert!(!settings.splash);
-        assert!(!settings.rich_presence);
+        assert!(settings.rich_presence);
+        assert!(!settings.discord_share_game);
         assert!(settings.validate().is_ok());
         let game: Game = serde_json::from_str(
             r#"{"id":"old","name":"Old game","favorite":true,"notes":"remember"}"#,

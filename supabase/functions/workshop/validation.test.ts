@@ -24,3 +24,8 @@ test("reject unrecognized fields, executable data, paths and missing asset right
     {content:{type:"cover",image:"https://example.invalid/image.svg"}},
   ])assert.throws(()=>validatePackage({...valid(),...patch}));
 });
+test("Friends activity packages require a client that supports the widget",()=>{
+  const pack={...valid(),content:{type:"layout",layout:{widgets:["friends"]}}};
+  assert.equal(validatePackage(pack).minVersion,"0.6.0");
+  assert.throws(()=>validatePackage({...pack,maxVersion:"0.5.1"}));
+});

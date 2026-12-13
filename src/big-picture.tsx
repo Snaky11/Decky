@@ -11,7 +11,7 @@ import { Empty } from './widgets';
 import { RetroScreen } from './retro';
 import type { WorkshopEffects } from './workshop';
 
-export const picturePages=['Home','Library','Collections','Favorites','Statistics','Performance','Settings','Retro','Workshop','Updates'] as const;
+export const picturePages=['Home','Library','Collections','Favorites','Statistics','Performance','Settings','Retro','Workshop','Updates','Profile','Friends','Notifications'] as const;
 export type PicturePage=typeof picturePages[number];
 export type PicturePower={percent:number|null; connection:string|null;seconds:number|null};
 export const timeLabel=(value:Date)=>value.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
@@ -65,12 +65,12 @@ function Shelf({title,games,art,highlight,choose,limit=14}:{title:string;games:G
   </div></section>;
 }
 
-export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,launch,like,save,individual,notify,workshop,updates,layout,backdrop}:{
+export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,launch,like,save,individual,notify,workshop,updates,community,layout,backdrop}:{
   data:Snapshot;page:PicturePage;setPage:(page:PicturePage)=>void;exit:()=>void;search:()=>void;quick:()=>void;shuffle:(scope?:string)=>void;
   open:(game:Game)=>void;launch:(game:Game)=>void;save:(patch:Partial<Settings>)=>Promise<boolean>;individual?:Game;
   like:(game:Game)=>void;
   notify:(message:string,error?:boolean)=>void;
-  workshop:ReactNode;updates:ReactNode;layout:WorkshopEffects['layout'];backdrop?:CSSProperties;
+  workshop:ReactNode;updates:ReactNode;community:ReactNode;layout:WorkshopEffects['layout'];backdrop?:CSSProperties;
 }){
   const [highlighted,setHighlighted]=useState<string>();
   const [collection,setCollection]=useState('');
@@ -157,6 +157,7 @@ export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,lau
       {page==='Performance'&&<div className="bp-pane"><Performance settings={data.settings} save={save}/></div>}
       {page==='Retro'&&<RetroScreen data={data} open={open} like={like} shuffle={shuffle} notify={notify} big/>}
       {page==='Workshop'&&workshop}
+      {['Profile','Friends','Notifications'].includes(page)&&community}
       {page==='Updates'&&<section className="bp-pane bp-shelves"><h1>Updates</h1>{updates}</section>}
       {page==='Settings'&&<section className="bp-pane bp-shelves">
         <h1>Controller & Big Picture</h1><ControllerSettings settings={data.settings} save={save} compact/>

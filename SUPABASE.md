@@ -1,6 +1,6 @@
 # Activate the online Decky Workshop
 
-Decky 0.5.0 includes the desktop client, Supabase migration and Edge function. A build without project configuration uses the bundled and local Workshop. The source includes no deployed project or account credentials.
+Decky includes the desktop client, Supabase migrations and Edge function. A build without project configuration uses the bundled and local Workshop. Follow [Decky Accounts setup](ACCOUNTS.md) to deploy the 0.6.0 migration and configure the shared sign-in service.
 
 ## 1. Provision Supabase
 
@@ -14,7 +14,7 @@ supabase db push
 supabase functions deploy workshop --no-verify-jwt
 ```
 
-3. In Supabase **Authentication**, enable the Email provider. Use a production SMTP provider for public traffic. Set the Magic Link email template to show the six-digit code using `{{ .Token }}`. Keep Auth rate limits enabled. The app exchanges the typed email code for a session on the Supabase Auth service and holds the access token in native memory. Signing in again is required after restarting Decky or after the token expires.
+3. In Supabase **Authentication**, enable the Email provider. Use a production SMTP provider for public traffic. Set the Magic Link email template to show the six-digit code using `{{ .Token }}`. Keep Auth rate limits enabled. The app exchanges the typed email code for the same Decky Accounts session and encrypts the local session file with Windows DPAPI.
 4. In **Project Settings → API Keys**, copy the project HTTPS URL and the publishable key beginning with `sb_publishable_`. Set these two public build variables or GitHub Actions repository variables.
 
 ```powershell

@@ -1,8 +1,20 @@
 import {compare,kinds,limit,Problem,requireValid,uuid,validatePackage} from "./validation.ts";
 
+function apiKey(dictionary:string,legacy:string,prefix:string):string {
+  const raw=Deno.env.get(dictionary);
+  if(raw){
+    try{
+      const key=JSON.parse(raw)?.default;
+      if(typeof key==="string"&&key.startsWith(prefix))return key;
+    }catch{
+      // Hosted projects may still use the legacy key variables.
+    }
+  }
+  return Deno.env.get(legacy)??"";
+}
 const base = Deno.env.get("SUPABASE_URL")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const publishable = Deno.env.get("SUPABASE_ANON_KEY")!;
+const serviceKey=apiKey("SUPABASE_SECRET_KEYS","SUPABASE_SERVICE_ROLE_KEY","sb_secret_");
+const publishable=apiKey("SUPABASE_PUBLISHABLE_KEYS","SUPABASE_ANON_KEY","sb_publishable_");
 const publicFields = "id,name,description,creator,kind,version,min_version,max_version,updated_at,published_at,downloads,rating,rating_count,featured";
 const bucket = "decky-workshop";
 const requiredAuth = new Set(["publish","private","rate","report","remove"]);
@@ -13,7 +25,8 @@ const body = (value:unknown, status=200) => new Response(JSON.stringify(value),{
 function fail(status:number,message:string):never {throw new Problem(status,message);}
 async function service(path:string,options:RequestInit={}){
   const headers=new Headers(options.headers);
-  headers.set("apikey",serviceKey);headers.set("Authorization",`Bearer ${serviceKey}`);
+  headers.set("apikey",serviceKey);
+  if(!serviceKey.startsWith("sb_secret_"))headers.set("Authorization",`Bearer ${serviceKey}`);
   if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
   const result=await fetch(new URL(path,base),{...options,headers,redirect:"error",signal:AbortSignal.timeout(10000)});
   if(!result.ok){
@@ -79,7 +92,7 @@ const orders:Record<string,string>={
   featured:"featured.desc,updated_at.desc,id.asc",trending:"trend_week.desc.nullslast,trend_count.desc,id.asc",
   downloads:"downloads.desc,id.asc",latest:"published_at.desc.nullslast,id.asc",rating:"rating.desc.nullslast,rating_count.desc,id.asc",
 };
-async function publish(input:Row,owner:string){
+async function publish(input:Row,owner:string,username?:string){
   const checked=validatePackage(input.pack);
   requireValid(input.listingId==null||uuid(input.listingId));
   const content=checked.content as Row;
@@ -93,12 +106,13 @@ async function publish(input:Row,owner:string){
   const id=crypto.randomUUID();
   const entry=listing??id;
   const objectKey=`${owner}/${id}.deckypack`;
-  const bytes=new TextEncoder().encode(JSON.stringify({...checked,id:entry}));
+  const creator=username??checked.creator;
+  const bytes=new TextEncoder().encode(JSON.stringify({...checked,id:entry,creator}));
   if(bytes.length>limit)fail(413,"Package too large");
   await service(`/storage/v1/object/${bucket}/${objectKey}`,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:bytes});
   try{
     const result=await rpc("workshop_submit",{p_id:id,p_entry:listing,p_owner:owner,p_local:local,
-      p_metadata:{name:checked.name,description:checked.description,creator:checked.creator,version:checked.version,
+      p_metadata:{name:checked.name,description:checked.description,creator,version:checked.version,
         min_version:checked.minVersion,max_version:checked.maxVersion??null,kind:content.type},p_object:objectKey});
     return body({id:await result.json(),status:"pending"},201);
   }catch(error){
@@ -120,10 +134,16 @@ Deno.serve(async(request)=>{
     const {action,input}=await requestBody(request);
     const user=requiredAuth.has(action)?await getUser(request):null;
     await rate(user??address,action==="download"?"download":user?"write":"read",action==="download"?12:user?15:60);
+    const identity:Row=user?await (await rpc("decky_workshop_identity",{p_owner:user})).json():{};
+    if(identity.suspended===true)fail(403,"Account suspended");
     if(action==="list"){
       const page=Number(input.page??0);requireValid(Number.isInteger(page)&&page>=0&&page<=200);
       const order=orders[String(input.sort??"featured")]??orders.featured;
       const filter:Record<string,string>={status:"eq.approved",select:publicFields,order,limit:"24",offset:String(page*24)};
+      if(input.creator){
+        requireValid(typeof input.creator==="string"&&/^[a-z][a-z0-9_]{2,23}$/.test(input.creator));
+        filter.creator='eq.'+input.creator;
+      }
       if(input.kind){requireValid(typeof input.kind==="string"&&kinds.includes(input.kind));filter.kind=`eq.${input.kind}`;}
       if(typeof input.search==="string"){
         const term=input.search.trim().slice(0,75).replace(/[^\p{L}\p{N} '\-]/gu,"");
@@ -152,7 +172,7 @@ Deno.serve(async(request)=>{
       const rows:Row[]=await (await database("workshop_entries",{id:`in.(${[...installed.keys()].join(",")})`,status:"eq.approved",select:publicFields,limit:"40"})).json();
       return body({items:rows.filter(row=>compare(row.version,installed.get(String(row.id)))>0)});
     }
-    if(action==="publish"&&user)return await publish(input,user);
+    if(action==="publish"&&user)return await publish(input,user,typeof identity.username==="string"?identity.username:undefined);
     if(action==="private"&&user){
       const entries:Row[]=await (await database("workshop_entries",{owner_id:`eq.${user}`,select:`${publicFields},status,local_id`,order:"updated_at.desc",limit:"100"})).json();
       const versions:Row[]=entries.length?await (await database("workshop_versions",{entry_id:`in.(${entries.map(e=>e.id).join(",")})`,select:"entry_id,status,version",order:"created_at.desc",limit:"250"})).json():[];

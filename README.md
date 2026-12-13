@@ -1,8 +1,12 @@
-# Decky 0.5.1 — Minor fixes
+# Decky 0.6.0 — The Connected Update
+
+Decky 0.6.0 adds optional gaming profiles, friends, shared activity, and a notification center. The Windows launcher and installed Workshop content work offline. See [Decky Accounts setup](ACCOUNTS.md), [Discord Rich Presence setup](DISCORD-RICH-PRESENCE.md), and [signed release preparation](GITHUB-RELEASES.md).
+
+The official hosted project has a [live deployment and configuration guide](LIVE-SETUP.md) with the migration preview, access audit, and release build variables.
 
 **Shuffle less. Play more.**
 
-Decky 0.5.1 updates the existing per-user Windows installation. It adds the official Discord invite and restores the three-card Windows icon. See [MIGRATION.md](MIGRATION.md) for profile compatibility and backup instructions.
+Decky 0.6.0 updates the existing per-user Windows installation and retains the official Discord invite and three-card Windows icon. See [MIGRATION.md](MIGRATION.md) for profile compatibility and backup instructions.
 
 ## Workshop Update
 

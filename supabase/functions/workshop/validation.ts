@@ -1,5 +1,5 @@
 export const kinds = ["theme", "big-picture-theme", "wallpaper", "cover", "background", "layout", "widgets", "icons", "collection"];
-const widgets = ["continue", "recent", "favorites", "added", "statistics", "hardware", "quick", "shuffle", "retro"];
+const widgets = ["continue", "recent", "favorites", "added", "statistics", "hardware", "quick", "shuffle", "retro", "friends"];
 const iconSlots = ["Home", "Library", "Statistics", "Performance", "Workshop", "Friends", "Settings", "Updates", "Big Picture", "Retro"];
 const colors = ["main", "secondary", "raised", "accent", "text", "muted", "sidebar", "button", "border", "bigBackground", "bigAccent"];
 export const limit = 8 * 1024 * 1024;
@@ -87,6 +87,7 @@ function layout(value:unknown){
   const selected=v.widgets as string[];
   for(const [id,size] of Object.entries(object(v.sizes??{})))requireValid(selected.includes(id)&&integer(size,1,2));
   for(const [id,n] of Object.entries(object(v.limits??{})))requireValid(selected.includes(id)&&["continue","recent","favorites","added"].includes(id)&&integer(n,1,12));
+  return selected;
 }
 export function validatePackage(value: unknown): ObjectData{
   const pack=object(value);keys(pack,["format","id","name","description","creator","version","minVersion","maxVersion","rights","previews","content"]);
@@ -115,8 +116,14 @@ export function validatePackage(value: unknown): ObjectData{
       keys(content,["type","image","target"]);validateImage(content.image);
       if(content.target!=null)target(content.target);
       break;
-    case "layout":case "widgets":
-      keys(content,["type","layout"]);layout(content.layout);break;
+    case "layout":case "widgets":{
+      keys(content,["type","layout"]);
+      if(layout(content.layout).includes("friends")&&compare(pack.minVersion,"0.6.0")<0){
+        if(pack.maxVersion!=null)requireValid(compare(pack.maxVersion,"0.6.0")>=0,"Friends activity requires Decky 0.6.0.");
+        return {...pack,minVersion:"0.6.0"};
+      }
+      break;
+    }
     case "icons":{
       keys(content,["type","icons"]);const icons=object(content.icons);keys(icons,iconSlots);
       requireValid(Object.keys(icons).length>0);

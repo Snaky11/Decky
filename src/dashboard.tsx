@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, BookMarked, GripVertical, Play, Plus, RefreshCw, Settings2, Shuffle, X } from 'lucide-react';
+import { ActivityWidget } from './connected';
 import { Art } from './art';
 import { Mark } from './brand';
 import { HardwareSummary } from './performance';
@@ -42,6 +43,7 @@ export function Dashboard({data,actions,goLibrary,goStats,goPerformance,save,wor
   }
   const shuffle=actions.shuffle;
   function widget(section:Section) {
+    if(section==='friends')return <ActivityWidget/>;
     if(section==='retro'){
       const retro=[...data.games,...data.hidden].filter(g=>g.retro);
       return <><div className="rank-row"><span>Retro playtime</span><strong>{playtime(retro.reduce((sum,g)=>sum+g.played,0))}</strong></div>

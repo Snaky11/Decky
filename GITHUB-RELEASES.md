@@ -9,18 +9,18 @@ Decky has the official public updater key in `src-tauri/decky-updater.pub`. The 
 
 Stable accepts greater stable versions. Beta also accepts greater prerelease versions. The beta URL will start working when the beta feed is published.
 
-## First release, one step at a time
+## Release 0.6.0 after testing and approval
 
-1. Open PowerShell in the Decky source folder. Push the existing local commit with `git push -u origin main`. Sign in to GitHub in the browser if Git asks. Git for Windows includes Git Credential Manager. [GitHub sign-in for Git](https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git?platform=windows)
-2. Open [Decky Releases](https://github.com/Snaky11/Decky/releases). Select **Draft a new release**. Set the tag to **v0.5.0** and the target to **main**. Use **Decky 0.5.0 — The Workshop Update** as the title.
+1. Deploy and verify staging as described in [Decky Accounts](ACCOUNTS.md). Set the public build settings for the production services in [Decky Accounts](ACCOUNTS.md) and [Discord Rich Presence](DISCORD-RICH-PRESENCE.md). Prepare a signed release with the existing key.
+2. Open PowerShell in the Decky source folder and push the reviewed source commit with `git push origin main`. Open [Decky Releases](https://github.com/Snaky11/Decky/releases), select **Draft a new release**, and create **v0.6.0** pointing to the reviewed commit. Use **Decky 0.6.0 — The Connected Update** as the title.
 3. Paste the text of `notes.md` from the prepared release folder. Attach the four files below as separate release assets with their original names.
 
-   - `Decky_0.5.0_x64-setup.exe`
-   - `Decky_0.5.0_x64-setup.exe.sig`
+   - `Decky_0.6.0_x64-setup.exe`
+   - `Decky_0.6.0_x64-setup.exe.sig`
    - `latest.json`
    - `SHA256SUMS.txt`
 
-   You can also attach `Decky_0.5.0_x64.exe` as a standalone download. The updater uses the setup executable. Keep the standalone file name separate.
+   You can also attach `Decky_0.6.0_x64.exe` as a standalone download. The updater uses the setup executable. Keep the standalone file name separate.
 4. Choose **Save draft**. Leave the release unpublished while you review it.
 5. After approving the release, open the draft and choose **Publish release** with **Set as the latest release** enabled. Check that the stable manifest link now downloads. Users with an earlier build that lacks the official public key must run this installer manually once. The update uses the existing per-user NSIS installation and Decky profile. [GitHub release controls](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
@@ -28,7 +28,7 @@ Stable accepts greater stable versions. Beta also accepts greater prerelease ver
 
 **Required Actions secrets and repository variables for this setup: none.** The release URL and public key are in the source. The signing key stays on the Windows PC. The workflow tests and builds only, including when a version tag is pushed. It has read-only repository permissions and no publishing step.
 
-Optional Workshop variables `DECKY_WORKSHOP_URL` and `DECKY_WORKSHOP_PUBLISHABLE_KEY` apply only if you deploy Supabase. These are unrelated to updater signing.
+Optional Supabase and Discord build variables are listed in the setup guides. Keep the existing signing configuration. GitHub Actions verifies and builds the Windows installer for review; prepare the public release with the locally signed installer and manifest.
 
 ## Prepare a later signed build
 

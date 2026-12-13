@@ -14,6 +14,10 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
+      DECKY_AUTH_PROVIDERS: ${{ vars.DECKY_AUTH_PROVIDERS }}
+      DECKY_DISCORD_APP_ID: ${{ vars.DECKY_DISCORD_APP_ID }}
+      DECKY_DISCORD_LOGO_ASSET: ${{ vars.DECKY_DISCORD_LOGO_ASSET }}
+      DECKY_DISCORD_GAME_ASSET: ${{ vars.DECKY_DISCORD_GAME_ASSET }}
       DECKY_WORKSHOP_URL: ${{ vars.DECKY_WORKSHOP_URL }}
       DECKY_WORKSHOP_PUBLISHABLE_KEY: ${{ vars.DECKY_WORKSHOP_PUBLISHABLE_KEY }}
     steps:
@@ -29,6 +33,13 @@ jobs:
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - run: node --test supabase/functions/workshop/validation.test.ts supabase/functions/workshop/api.test.ts
+      - name: Test Workshop and Connected database migrations
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP 'decky-postgres'
+          npm install --prefix $fixture --no-audit --no-fund @electric-sql/pglite@0.3.15
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node supabase/tests/connected.mjs (Join-Path $fixture 'node_modules/@electric-sql/pglite/dist/index.js')
       - name: Check version for release tags
         if: github.ref_type == 'tag'
         shell: pwsh

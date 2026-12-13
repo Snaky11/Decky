@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createRoot } from 'react-dom/client';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Activity, BarChart3, BookOpen, ChevronLeft, ChevronRight, Gamepad2, House, Maximize, MessageCircle, Minus, RefreshCw, Settings as SettingsIcon, Square, Users, Wrench, X } from 'lucide-react';
+import { Activity, BarChart3, Bell, BookOpen, CircleUserRound, ChevronLeft, ChevronRight, Gamepad2, House, Maximize, MessageCircle, Minus, RefreshCw, Settings as SettingsIcon, Square, Users, Wrench, X } from 'lucide-react';
 import { Art, ArtworkRevision, WorkshopArtwork, clearImages, invalidateImage } from './art';
 import { Mark, Splash, Wordmark } from './brand';
 import { call, canLaunch, gamePlatform, type Game, type NoticeKind, type Page, type Settings, type Snapshot } from './model';
-import { Details, Library, Upcoming } from './pages';
+import { Details, Library } from './pages';
 import { Dashboard } from './dashboard';
 import { Statistics } from './statistics';
 import { Performance } from './performance';
@@ -19,6 +19,8 @@ import { DeckySearch, FieldKeyboard } from './controller-search';
 import { LaunchStatus, QuickMenu, ShuffleDeck } from './console-dialogs';
 import { EmulationPanel, RetroGameOptions, RetroScreen } from './retro';
 import { Workshop, emptyEffects, studioVariables, checkWorkshopUpdates, type WorkshopEffects } from './workshop';
+import { CommunityContext, useCommunity } from './connected-state';
+import { CommunityPage } from './connected';
 import './styles.css';
 import './experience.css';
 import './controller.css';
@@ -27,7 +29,7 @@ import './workshop.css';
 
 const items = [
   ['Home', House], ['Library', BookOpen], ['Statistics', BarChart3], ['Performance', Activity],
-  ['Workshop', Wrench], ['Friends', Users], ['Settings', SettingsIcon], ['Updates',RefreshCw],
+  ['Workshop', Wrench], ['Friends', Users], ['Profile', CircleUserRound], ['Settings', SettingsIcon], ['Updates',RefreshCw],
 ] as const;
 
 type Confirmation = {title: string; description: string; action: string; run: () => void};
@@ -42,6 +44,12 @@ function startupMode(settings: Settings): StartupMode {
 
 function App() {
   const [data, setData] = useState<Snapshot | null>(null);
+  const connected=useCommunity(data);
+  const addNotice=connected.addLocal;
+  const dnd=useRef(false);
+  dnd.current=connected.mode==='dnd';
+  const [notificationCenter,setNotificationCenter]=useState(false);
+  const [themeStudio,setThemeStudio]=useState(false);
   const [failure, setFailure] = useState('');
   const [page, setPage] = useState<Page>('Home');
   const [selected, setSelected] = useState<string | null>(null);
@@ -88,10 +96,12 @@ function App() {
 
   const notify = useCallback((text: string, error = false, kind: NoticeKind = error ? 'errors' : 'general') => {
     if (muted.current.includes(kind)) return;
+    addNotice(kind,text);
+    if(dnd.current&&!error)return;
     const id=++noticeId.current;
     setToasts(existing=>[...existing.slice(-2),{text,error,id}]);
     setTimeout(()=>setToasts(existing=>existing.filter(toast=>toast.id!==id)),error?8000:4600);
-  }, []);
+  }, [addNotice]);
 
   useEffect(() => {
     let live = true;
@@ -363,19 +373,27 @@ function App() {
   const batch=(ids:string[],action:'hide'|'show'|'favorite'|'unfavorite')=>perform(()=>call('batch_games',{ids,action}),'Library updated.');
   const showingBackground=wallpaper??background;
   const backdropStyle=showingBackground&&appearance?{backgroundImage:`url("${showingBackground}")`,filter:`blur(${wallpaper?workshopStyle?.blur??appearance.backgroundBlur:appearance.backgroundBlur}px)`,opacity:(wallpaper?workshopStyle?.opacity??appearance.backgroundOpacity:appearance.backgroundOpacity)/100}:undefined;
-  const renderWorkshop=(options?:{big?:boolean;manage?:boolean})=>data&&<Workshop data={data} notify={notify} save={save} discord={discord} {...options}/>;
+  useEffect(()=>{
+    const context=big?(picture==='Retro'?'retro':picture==='Statistics'?'statistics':picture==='Workshop'?'workshop':'big')
+      :page==='Library'?(retroSection?'retro':'library'):page==='Workshop'?(themeStudio?'studio':'workshop')
+      :page==='Statistics'?'statistics':'home';
+    void call('discord_context',{page:context}).catch(()=>{});
+  },[big,picture,page,retroSection,themeStudio]);
+  const unread=connected.local.some(item=>!item.read)||connected.community?.notices.some(item=>!item.read);
+  const renderWorkshop=(options?:{big?:boolean;manage?:boolean})=>data&&<Workshop data={data} notify={notify} save={save} discord={discord} studioActive={setThemeStudio} {...options}/>;
   const renderUpdate=(compact=false)=>data&&<UpdateControls notify={notify} settings={data.settings} save={save} available={availableUpdate} onAvailable={setAvailableUpdate} compact={compact}/>;
-  return <WorkshopArtwork.Provider value={appliedArt}><div className="decky-workspace" data-studio={!!workshopStyle} style={studioVariables(workshopStyle,big)}>
+  return <CommunityContext.Provider value={connected}><WorkshopArtwork.Provider value={appliedArt}><div className="decky-workspace" data-studio={!!workshopStyle} style={studioVariables(workshopStyle,big)}>
     {!big&&workshopStyle&&<div className="work-base" aria-hidden="true"/>}
     {!big&&backdropStyle&&<div aria-hidden="true" className="app-backdrop" style={backdropStyle}/>}
     {big&&data?<ArtworkRevision value={artVersion}><BigPicture data={data} page={picture} setPage={picturePage}
       exit={()=>void setPictureMode(false)} search={()=>setMenu('search')} quick={()=>setMenu('quick')} shuffle={openShuffle}
       open={openAction} launch={launch} save={save} like={actions.like} individual={data.games.find(g=>g.id===individual)} notify={notify}
-      workshop={renderWorkshop({big:true})} updates={renderUpdate(true)} layout={workshop.layout} backdrop={backdropStyle as CSSProperties|undefined}/></ArtworkRevision>:
+      workshop={renderWorkshop({big:true})} updates={renderUpdate(true)} community={<CommunityPage key={picture} initial={picture==='Friends'?'friends':picture==='Notifications'?'notifications':'profile'} library={data}/>} layout={workshop.layout} backdrop={backdropStyle as CSSProperties|undefined}/></ArtworkRevision>:
     <div className={`shell ${collapsed ? 'compact' : ''} ${fullscreen ? 'fullscreen' : ''}`} inert={start !== 'ready'}>
       <header className="titlebar" data-tauri-drag-region>
         <div className="title-brand" data-tauri-drag-region><Mark/> <span data-tauri-drag-region>Decky</span></div>
         <div className="window-actions">
+          <button aria-label={unread?"Notifications, unread items":"Notifications"} title="Notification center" onClick={()=>setNotificationCenter(true)}><Bell size={16}/>{unread&&<i className="update-dot"/>}</button>
           <button onClick={() => windowAction(call('minimize'))} aria-label="Minimize" title="Minimize"><Minus size={16}/></button>
           <button onClick={() => windowAction(desktop.toggleMaximize())} aria-label="Maximize or restore" title="Maximize or restore"><Square size={12}/></button>
           <button className="window-close" onClick={() => windowAction(desktop.close())} aria-label="Close Decky" title="Close"><X size={17}/></button>
@@ -411,11 +429,13 @@ function App() {
           : page === 'Performance' ? <Performance settings={data.settings} save={save}/>
           : page === 'Workshop' ? renderWorkshop()
           : page === 'Updates' ? renderUpdate()
-          : page === 'Settings' ? <SettingsPage key={String(dashboard)} settings={data.settings} save={save} scan={scan} scanning={scanning} chooseDirectory={chooseDirectory} dataAction={dataAction} discord={discord} dashboard={dashboard} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen} previewStartup={() => setStart(startupMode(data.settings))} chooseBackground={()=>void chooseBackground()} notify={notify} enterBig={()=>void setPictureMode(true)} emulation={<EmulationPanel data={data} save={save} launch={launch} notify={notify}/>} workshop={renderWorkshop({manage:true})} updates={renderUpdate(true)}/>
-          : <Upcoming page={page}/>)}
+          : page === 'Friends' || page === 'Profile' ? <CommunityPage key={page} initial={page==='Friends'?'friends':'profile'} library={data}/>
+          : page === 'Settings' ? <SettingsPage key={String(dashboard)} settings={data.settings} save={save} scan={scan} scanning={scanning} chooseDirectory={chooseDirectory} dataAction={dataAction} discord={discord} dashboard={dashboard} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen} previewStartup={() => setStart(startupMode(data.settings))} chooseBackground={()=>void chooseBackground()} notify={notify} enterBig={()=>void setPictureMode(true)} emulation={<EmulationPanel data={data} save={save} launch={launch} notify={notify}/>} workshop={renderWorkshop({manage:true})} updates={renderUpdate(true)} account={<CommunityPage initial="account" embedded library={data}/>} privacy={<CommunityPage initial="privacy" embedded library={data}/>}/>
+          : null)}
         </ArtworkRevision>
       </main>
     </div>}
+    {notificationCenter&&<Dialog title="Notifications" close={()=>setNotificationCenter(false)}><CommunityPage initial="notifications" library={data} embedded/></Dialog>}
     {start === 'waiting' && <div className="startup-black"/>}
     {(start === 'animated' || start === 'still') && <Splash animated={start === 'animated'} finish={() => setStart('ready')}/>}
     {confirm && <Dialog title={confirm.title} close={() => setConfirm(null)}><p>{confirm.description}</p><div className="dialog-actions"><button className="button" onClick={() => setConfirm(null)}>Cancel</button><button className="button danger solid" onClick={() => {const run = confirm.run; setConfirm(null); run();}}>{confirm.action}</button></div></Dialog>}
@@ -435,7 +455,7 @@ function App() {
     {handoff&&data&&<LaunchStatus data={data} game={handoff.game} failure={handoff.failure} animated={data.settings.controller.launchAnimation} close={()=>{clearTimeout(launchTimer.current);setHandoff(undefined);}}/>}
     {field&&<FieldKeyboard field={field} close={()=>setField(undefined)}/>}
     <div className="toast-stack">{toasts.map(toast=><div key={toast.id} className={`toast ${toast.error ? 'error' : ''}`} role={toast.error ? 'alert' : 'status'}>{toast.text}<button className="icon-btn" aria-label="Dismiss notification" onClick={() => setToasts(existing=>existing.filter(item=>item.id!==toast.id))}><X size={16}/></button></div>)}</div>
-  </div></WorkshopArtwork.Provider>;
+  </div></WorkshopArtwork.Provider></CommunityContext.Provider>;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);

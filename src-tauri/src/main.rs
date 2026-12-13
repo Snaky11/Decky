@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account;
+mod connected_realtime;
 mod console_system;
 mod controller;
 mod data;
@@ -154,7 +156,8 @@ fn main() {
         .manage(hardware::HardwareState::default())
         .manage(handoff::Handoff::default())
         .manage(updates::Downloads::default())
-        .manage(workshop_online::Online::default())
+        .manage(account::Online::default())
+        .manage(presence::Runtime::default())
         .setup(move |app| {
             let dir = match std::env::var_os("DECKY_PROFILE_DIR").map(std::path::PathBuf::from) {
                 Some(path) if path.is_absolute() => path,
@@ -212,6 +215,7 @@ fn main() {
             library::start_tracker(app.handle().clone());
             retro::startup(app.handle().clone());
             presence::start(app.handle().clone());
+            connected_realtime::start(app.handle().clone());
             if start_scan {
                 let app = app.handle().clone();
                 tauri::async_runtime::spawn_blocking(move || {
@@ -309,6 +313,7 @@ fn main() {
             console_system::display_brightness,
             console_system::windows_power,
             presence::presence_configured,
+            presence::discord_context,
             updates::updates_configured,
             updates::check_updates,
             updates::update_status,
@@ -326,11 +331,18 @@ fn main() {
             workshop::workshop_wallpaper,
             workshop::workshop_legacy_theme,
             workshop::workshop_storage,
+            account::connected,
+            account::export_profile_card,
             workshop_online::workshop_online_status,
             workshop_online::workshop_online,
             data::workshop_restore_art,
             data::clear_art
         ])
-        .run(tauri::generate_context!())
-        .expect("Decky could not start");
+        .build(tauri::generate_context!())
+        .expect("Decky could not start")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                presence::stop(app);
+            }
+        });
 }

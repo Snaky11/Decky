@@ -12,7 +12,11 @@ let handler: (request:Request)=>Promise<Response>;
 const seen:URL[]=[];
 const mock = globalThis as typeof globalThis & { Deno: unknown };
 mock.Deno={
-  env:{get:(key:string)=>key==="SUPABASE_URL"?host:"test-server-key"},
+  env:{get:(key:string)=>({
+    SUPABASE_URL:host,
+    SUPABASE_SECRET_KEYS:'{"default":"sb_secret_test_only"}',
+    SUPABASE_PUBLISHABLE_KEYS:'{"default":"sb_publishable_test_only"}',
+  } as Record<string,string>)[key]},
   serve:(receive:typeof handler)=>{handler=receive;},
 };
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json"}});
@@ -20,10 +24,16 @@ const original=globalThis.fetch;
 globalThis.fetch=async (input,init)=>{
   const url=new URL(String(input));seen.push(url);
   if(url.pathname==="/auth/v1/user"){
-    const ok=new Headers(init?.headers).get("authorization")==="Bearer example-user";
+    const headers=new Headers(init?.headers);
+    assert.equal(headers.get("apikey"),"sb_publishable_test_only");
+    const ok=headers.get("authorization")==="Bearer example-user";
     return ok?json({id:userId}):json({},401);
   }
+  const headers=new Headers(init?.headers);
+  assert.equal(headers.get("apikey"),"sb_secret_test_only");
+  assert.equal(headers.has("authorization"),false);
   if(url.pathname==="/rest/v1/rpc/workshop_take_rate")return json(true);
+  if(url.pathname==="/rest/v1/rpc/decky_workshop_identity")return json({username:"test_creator",suspended:false});
   if(url.pathname==="/rest/v1/workshop_entries"){
     if(init?.method==="PATCH"){
       assert.equal(url.searchParams.get("owner_id"),`eq.${userId}`);
