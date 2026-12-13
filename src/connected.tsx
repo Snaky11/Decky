@@ -6,70 +6,32 @@ import { ProfileCard, ProfileEditor, ProfilePreview, ShareCard } from './connect
 import './connected.css';
 
 function AccountForm({connected}:{connected:Connected}){
-  type Phase='login'|'register'|'verify'|'recover'|'reset';
-  const [phase,change]=useState<Phase>('login');
-  const [email,setEmail]=useState('');
-  const [password,setPassword]=useState('');
-  const [code,setCode]=useState('');
   const {run,busy,message}=useActions();
-  const titles={login:'Sign in',register:'Create a Decky account',verify:'Verify your email',recover:'Recover your password',reset:'Choose a new password'};
-  const select=(value:Phase)=>{setPassword('');setCode('');change(value);};
-  return <section className="connected-panel"><h2>{titles[phase]}</h2>
-    <p className="muted">Decky Accounts are optional. Your local library and play history stay on this PC.</p>
-    <form className="connected-form" onSubmit={e=>{
-      e.preventDefault();
-      run(async()=>{
-        await connected.execute(phase,{email,password,code},false);
-        if(phase==='register')select('verify');
-        if(phase==='recover')select('reset');
-      },phase==='register'||phase==='recover'?'Check your inbox for a verification code.':'');
-    }}>
-      <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required maxLength={254}/></label>
-      {['register','login','reset'].includes(phase)&&<label>{phase==='reset'?'New password':'Password'}<input type="password" autoComplete={phase==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} required minLength={phase==='login'?1:8} maxLength={72}/></label>}
-      {['verify','reset'].includes(phase)&&<label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value)} required pattern="[0-9]{6,10}"/></label>}
-      <button className="button primary" disabled={busy}>{phase==='recover'?'Send recovery code':titles[phase]}</button>
-    </form>
-    <div className="connected-actions">
-      {phase==='login'?<>
-        <button className="button" disabled={busy} onClick={()=>select('register')}>Create account</button>
-        <button className="button" disabled={busy} onClick={()=>select('recover')}>Forgot password</button>
-        <button className="button" disabled={busy} onClick={()=>select('verify')}>Verify email</button>
-        {connected.status?.providers.map(provider=><button key={provider} className="button" disabled={busy} onClick={()=>run(()=>connected.execute('oauth',{provider}))}>Continue with {provider==='google'?'Google':'Discord'}</button>)}
-      </>:<button className="button" disabled={busy} onClick={()=>select('login')}>Back to sign-in</button>}
-      {phase==='verify'&&<button className="button" disabled={busy||!email} onClick={()=>run(()=>connected.execute('resend',{email},false),'Check your inbox.')}>Resend code</button>}
-    </div>{message&&<p role="status">{message}</p>}
+  const available=connected.status?.providers.includes('discord')===true;
+  return <section className="connected-panel"><h2>Sign in</h2>
+    <p className="muted">Use Discord to create or sign in to your optional Decky account. Your local library and play history stay on this PC.</p>
+    {available?<button className="button primary" disabled={busy} onClick={()=>run(()=>connected.execute('oauth',{provider:'discord'}))}>{busy?'Waiting for Discord…':'Continue with Discord'}</button>
+      :<p className="muted">Discord sign-in is unavailable in this build.</p>}
+    {message&&<p role="status">{message}</p>}
   </section>;
 }
 
 function AccountControls({connected}:{connected:Connected}){
-  const [password,setPassword]=useState('');
   const [confirm,setConfirm]=useState('');
-  const [providers,setProviders]=useState<{provider:string;id:string}[]>();
-  const [unlink,setUnlink]=useState<{provider:string;id:string}>();
+  const [linked,setLinked]=useState<boolean>();
   const {run,busy,message}=useActions();
-  const readProviders=async()=>setProviders(await connected.execute<{provider:string;id:string}[]>('identities',{},false));
+  const readLink=async()=>setLinked((await connected.execute<{provider:string}[]>('identities',{},false)).some(item=>item.provider==='discord'));
   return <section className="connected-panel"><h2>Account settings</h2>
     <div className="connected-actions">
       <button className="button" disabled={busy} onClick={()=>run(()=>connected.execute('logout'))}>Sign out</button>
       <button className="button" disabled={busy} onClick={()=>run(()=>connected.execute('export',{},false))}>Export account data</button>
-      <button className="button" disabled={busy} onClick={()=>run(readProviders)}>Manage connected providers</button>
+      <button className="button" disabled={busy} onClick={()=>run(readLink)}>Check Discord connection</button>
     </div>
-    {providers&&<div>
-      {providers.map(item=><div className="connected-person" key={item.id}><span>{item.provider}</span>
-        {providers.length>1&&item.provider!=='email'&&<button className="button small" disabled={busy} onClick={()=>setUnlink(item)}>Unlink</button>}
-      </div>)}
-      {connected.status?.providers.filter(provider=>!providers.some(item=>item.provider===provider)).map(provider=>
-        <button key={provider} className="button" disabled={busy} onClick={()=>run(async()=>{await connected.execute('linkIdentity',{provider},false);await readProviders();},'Provider linked.')}>Link {provider==='google'?'Google':'Discord'}</button>
-      )}
-      {unlink&&<div className="connected-person"><span>Remove {unlink.provider} as a sign-in method?</span><div className="connected-actions">
-        <button className="button danger" disabled={busy} onClick={()=>run(async()=>{await connected.execute('unlinkIdentity',{id:unlink.id},false);setUnlink(undefined);await readProviders();},'Provider unlinked.')}>Confirm unlink</button>
-        <button className="button" onClick={()=>setUnlink(undefined)}>Cancel</button>
-      </div></div>}
+    {linked===true&&<p className="muted">Discord is linked to this Decky account. Manage your password and account recovery in Discord.</p>}
+    {linked===false&&<div>
+      <p className="muted">Link Discord before signing out to keep using this existing account.</p>
+      {connected.status?.providers.includes('discord')&&<button className="button" disabled={busy} onClick={()=>run(async()=>{await connected.execute('linkIdentity',{provider:'discord'},false);await readLink();},'Discord linked.')}>Link Discord</button>}
     </div>}
-    <details><summary>Change password</summary><form className="connected-form" onSubmit={e=>{e.preventDefault();run(async()=>{await connected.execute('password',{password},false);setPassword('');},'Password updated.');}}>
-      <label>New password<input value={password} onChange={e=>setPassword(e.target.value)} type="password" autoComplete="new-password" minLength={8} maxLength={72} required/></label>
-      <button className="button" disabled={busy}>Change password</button>
-    </form></details>
     <details><summary>Delete Decky account</summary><p className="muted">This permanently deletes your online profile, relationships, and Workshop listings. Local games and installed Workshop files stay on this PC. Sign out and sign in again first.</p>
       <form className="connected-form" onSubmit={e=>{e.preventDefault();run(()=>connected.execute('delete',{confirm}));}}>
         <label>Type DELETE to confirm<input value={confirm} onChange={e=>setConfirm(e.target.value)} required/></label>

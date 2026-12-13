@@ -26,30 +26,16 @@ npx supabase@3.6.0 db query --remote=biakjwgesmhnkdlfdbyk --file supabase/tests/
 
 The Workshop gateway allows anonymous browsing. The function validates the signed-in user and ownership for creator actions, ratings, and reports. The audit checks that private tables enforce RLS, clients cannot run moderation operations, the recipient-owned Realtime policy is present, and the storage bucket stays private. Every audit row should say passes is true. [Supabase Edge Function authentication](https://supabase.com/docs/guides/functions/auth)
 
-## 3. Set up email delivery and verification codes
-
-1. Open [Authentication in the Decky project](https://supabase.com/dashboard/project/biakjwgesmhnkdlfdbyk/auth/providers). In the Email provider, keep **Confirm email** enabled.
-2. Configure custom SMTP under **Authentication → SMTP Settings** with a verified sender from your email provider. Enter the SMTP credentials directly in Supabase. New free-tier projects need custom SMTP to unlock the template editor, and the default mail service can only send to project team members. [Supabase template policy](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
-3. In **Authentication → Email Templates**, add the following line to **Confirm signup**, **Reset password**, and **Magic Link**. Supabase fills it in with a new code when it sends the email.
-
-   ~~~html
-   <p>Your Decky code is <strong>{{ .Token }}</strong>.</p>
-   ~~~
-
-4. Test signup, recovery, and Workshop sign-in from a test account you control. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
-
-## 4. Configure optional Discord and Google sign-in
-
-These settings are independent of Discord Rich Presence.
+## 3. Configure Discord sign-in
 
 1. In **Supabase → Authentication → URL Configuration → Redirect URLs**, add exactly http://127.0.0.1:48172/decky-auth.
-2. For Discord, open your Decky application in the Discord Developer Portal. Under **OAuth2 → Redirects**, add https://biakjwgesmhnkdlfdbyk.supabase.co/auth/v1/callback. In Supabase **Authentication → Sign In / Providers → Discord**, enter the client ID and client secret in the provider fields and enable Discord.
-3. For Google, create a **Web application** OAuth client in Google Auth Platform. Under **Authorized redirect URIs**, add https://biakjwgesmhnkdlfdbyk.supabase.co/auth/v1/callback. In Supabase **Authentication → Sign In / Providers → Google**, enter the client ID and client secret in the provider fields and enable Google.
-4. If you want users to link another provider after signing in, enable **Manual Linking** under Supabase authentication settings. After a provider is verified, add its lowercase name to the build variable below and rebuild Decky. Keep provider secrets in Supabase.
+2. In the Discord Developer Portal, open the Decky application. Under **OAuth2 → Redirects**, add https://biakjwgesmhnkdlfdbyk.supabase.co/auth/v1/callback.
+3. In Supabase **Authentication → Sign In / Providers → Discord**, enter the client ID and secret in the provider fields and enable Discord. The desktop app uses Discord for account sign-in and recovery is handled by Discord. Rich Presence uses a separate integration and works while signed out.
+4. Preserve legacy Workshop creator identities. Before turning off an old sign-in provider in Supabase, ensure its users can still access the same account with Discord. A user with an active legacy session can use **Settings → Account → Check Discord connection → Link Discord** when manual identity linking is enabled for the project.
 
-[Discord OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord) · [Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Managing linked identities](https://supabase.com/docs/guides/auth/auth-identity-linking)
+[Discord OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord) · [Supabase identity linking](https://supabase.com/docs/guides/auth/auth-identity-linking)
 
-## 5. Save the public build variables in GitHub
+## 4. Save the public build variables in GitHub
 
 Open [Decky Actions variables](https://github.com/Snaky11/Decky/settings/variables/actions). Under **Repository variables**, use **New repository variable** for each missing entry. The release-check workflow already reads these names. The same values can also be set as environment variables before a local signed build.
 
@@ -59,7 +45,7 @@ Open [Decky Actions variables](https://github.com/Snaky11/Decky/settings/variabl
 | DECKY_WORKSHOP_PUBLISHABLE_KEY | The Desktop-safe publishable key beginning with sb_publishable_ supplied for this project |
 | DECKY_DISCORD_APP_ID | 1581266441884274840 |
 | DECKY_DISCORD_LOGO_ASSET | https://raw.githubusercontent.com/Snaky11/Decky/fbf648c7da378612052d9e27f0a0b8fb11362be3/src-tauri/icons/icon.png |
-| DECKY_AUTH_PROVIDERS | Leave empty before setup. Set to google, discord, or google,discord after enabling the corresponding providers. |
+| DECKY_AUTH_PROVIDERS | Set to discord after enabling the provider. |
 
 The logo link is pinned to the original Windows artwork from the 0.5.1 source commit. To use a Discord-hosted asset instead, upload the same PNG under **Rich Presence → Art Assets**, then replace the logo variable with the exact asset key shown in the portal. The Official Discord invite and existing updater trust configuration are already in Decky.
 

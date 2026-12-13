@@ -447,10 +447,6 @@ function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=fa
   const [shareBase,setShareBase]=useState('');
   const [selected,setSelected]=useState<Remote>();
   const [busy,setBusy]=useState(false);
-  const [email,setEmail]=useState('');
-  const [display,setDisplay]=useState('');
-  const [code,setCode]=useState('');
-  const [signing,setSigning]=useState(false);
   const [rating,setRating]=useState(5);
   const [report,setReport]=useState('inappropriate');
   const [showShare,setShowShare]=useState(false);
@@ -477,8 +473,8 @@ function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=fa
   const share=selected&&shareBase?`${shareBase}?id=${encodeURIComponent(selected.id)}`:'';
   const installed=catalog.items.find(i=>i.id===selected?.id&&i.installed);
   return <section className="section">
-    <div className="buttons">{!offered&&(status.displayName?<><span className="muted">Signed in as {status.displayName}</span><button className="button" onClick={()=>void perform(async()=>{setStatus(await onlineCall('logout'));setMine([]);setOwned(false);})}>Sign out</button>
-      <button className="button" aria-pressed={owned} onClick={()=>setOwned(!owned)}>My submissions</button></>:<button className="button" onClick={()=>setSigning(true)}>Creator sign-in</button>)}
+    <div className="buttons">{!offered&&(status.displayName?<><span className="muted">Signed in as {status.displayName}</span><button className="button" onClick={()=>void perform(async()=>{if(connected)setStatus(await connected.execute<RemoteStatus>('logout'));setMine([]);setOwned(false);})}>Sign out</button>
+      <button className="button" aria-pressed={owned} onClick={()=>setOwned(!owned)}>My submissions</button></>:(connected?.status?.providers.includes('discord')?<button className="button" disabled={busy} onClick={()=>void perform(async()=>{setStatus(await connected.execute<RemoteStatus>('oauth',{provider:'discord'}));})}>{busy?'Waiting for Discord…':'Continue with Discord'}</button>:<span className="muted">Discord sign-in unavailable</span>))}
       {!offered&&connected?.community?.profile&&<button className="button" aria-pressed={favoritesOnly} onClick={()=>{setOwned(false);setFavoritesOnly(!favoritesOnly);setPage(0);}}>Account favorites</button>}
       {!!data?.settings.discord&&<button className="button" onClick={()=>void call('open_discord').catch(e=>notify(text(e),true))}>Community showcase and support</button>}</div>
     {owned?<div className="experience-panel section"><h2>My submissions</h2>{!mine.length&&<p className="muted">No submissions yet.</p>}{mine.map(entry=><div className="setting-row" key={entry.id}><span><strong>{entry.name}</strong><p>{entry.status} · v{entry.version}</p></span><button className="button danger" disabled={entry.status==='removed'} onClick={()=>setRemove(entry)}>Remove listing</button></div>)}</div>:<>
@@ -512,14 +508,6 @@ function OnlineWorkshop({catalog,status,setStatus,notify,install,data,offered=fa
         <select aria-label="Report reason" value={report} onChange={e=>setReport(e.target.value)}><option value="inappropriate">Inappropriate text or images</option><option value="copyright">Copyright violation</option><option value="malicious">Malicious package</option><option value="other">Other violation</option></select>
         <button className="button" disabled={busy} onClick={()=>void perform(async()=>{await onlineCall('report',{id:selected.id,reason:report});notify('Report submitted for review.');})}>Report</button>
       </div>}
-    </Dialog>}
-    {signing&&<Dialog title="Creator sign-in" close={()=>setSigning(false)} className="controller-dialog">
-      <p className="muted">Publishing, ratings, and reports require sign-in. Your email stays private. Public browsing stays available without an account.</p>
-      <label className="field">Email<input value={email} type="email" onChange={e=>setEmail(e.target.value)}/></label>
-      <div className="buttons"><button className="button" disabled={!email||busy} onClick={()=>void perform(async()=>{await onlineCall('otp',{email});notify('Check your email for the sign-in code.');})}>Send sign-in code</button></div>
-      <label className="field">Display name<input value={display} maxLength={60} onChange={e=>setDisplay(e.target.value)}/></label>
-      <label className="field">Email code<input value={code} inputMode="numeric" onChange={e=>setCode(e.target.value)}/></label>
-      <div className="dialog-actions"><button className="button primary" disabled={!email||!code||!display||busy} onClick={()=>void perform(async()=>{setStatus(await onlineCall('login',{email,code,displayName:display}));setCode('');setEmail('');setSigning(false);})}>Sign in</button></div>
     </Dialog>}
     {remove&&<Dialog title="Remove this public listing?" close={()=>setRemove(undefined)} className="controller-dialog">
       <p>{remove.name} will be withdrawn from public browsing. Installed copies will remain on the devices where they were saved.</p>

@@ -15,14 +15,6 @@ pub fn workshop_online_status(app: AppHandle) -> Result<Value> {
 pub async fn workshop_online(app: AppHandle, action: String, payload: Value) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || {
         let online = app.state::<Online>();
-        if ["logout", "otp", "login"].contains(&action.as_str()) {
-            let account_action = if action == "login" {
-                "otpLogin"
-            } else {
-                &action
-            };
-            return account::execute(&app, account_action, payload);
-        }
         if ![
             "list", "download", "publish", "private", "rate", "report", "remove", "updates",
         ]

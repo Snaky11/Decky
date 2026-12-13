@@ -64,15 +64,22 @@ impl From<Failure> for String {
     fn from(value: Failure) -> Self {
         match value {
             Failure::Unavailable => "Decky Accounts is unavailable in this build.",
-            Failure::Network => "Decky could not reach the account service. Local games are still available.",
-            Failure::Status(400 | 422) => "The service rejected this request. Check the input, verification code, or username cooldown.",
-            Failure::Status(401) => "Sign in again or check your credentials.",
-            Failure::Status(403) => "This action is unavailable. Account deletion requires a fresh sign-in.",
+            Failure::Network => {
+                "Decky could not reach the account service. Local games are still available."
+            }
+            Failure::Status(400 | 422) => {
+                "The service rejected this request. Check the input or username cooldown."
+            }
+            Failure::Status(401) => "Sign in again with Discord.",
+            Failure::Status(403) => {
+                "This action is unavailable. Account deletion requires a fresh sign-in."
+            }
             Failure::Status(409) => "This username or entry is already in use.",
             Failure::Status(429) => "Too many requests. Try again in a minute.",
             Failure::Status(_) => "The account service could not complete this request.",
             Failure::Invalid => "The service returned an invalid or oversized response.",
-        }.into()
+        }
+        .into()
     }
 }
 
@@ -108,16 +115,6 @@ fn send(
             }
             req.call()
         }
-        "DELETE" => {
-            let mut req = http.delete(url.as_str()).header("apikey", key);
-            if let Some(value) = authorization.as_deref() {
-                req = req.header("Authorization", value);
-            }
-            req.call()
-        }
-        "PUT" => headers(http.put(url.as_str()))
-            .content_type("application/json")
-            .send(raw.as_slice()),
         _ => headers(http.post(url.as_str()))
             .content_type("application/json")
             .send(raw.as_slice()),
@@ -305,7 +302,7 @@ fn configured_providers() -> Vec<&'static str> {
         .unwrap_or("")
         .split(',')
         .map(str::trim)
-        .filter(|provider| matches!(*provider, "google" | "discord"))
+        .filter(|provider| *provider == "discord")
         .collect()
 }
 
@@ -345,13 +342,8 @@ fn oauth(provider: &str, link: Option<&str>) -> Result<Value> {
                 .ok_or("The provider sign-in URL is missing.")?,
         )
         .map_err(error)?;
-        let expected = if provider == "google" {
-            "accounts.google.com"
-        } else {
-            "discord.com"
-        };
         if url.scheme() != "https"
-            || url.host_str() != Some(expected)
+            || url.host_str() != Some("discord.com")
             || !url.username().is_empty()
             || url.password().is_some()
             || url.port().is_some()
@@ -423,105 +415,15 @@ pub fn status(app: &AppHandle) -> Result<Value> {
     app.state::<Online>().status(&app.state::<State>().dir)
 }
 
-fn email(input: &Value) -> Result<&str> {
-    input["email"]
-        .as_str()
-        .map(str::trim)
-        .filter(|s| s.len() <= 254 && s.contains('@') && !s.chars().any(char::is_control))
-        .ok_or_else(|| "Enter a valid email address.".into())
-}
-fn password(input: &Value, minimum: usize) -> Result<&str> {
-    input["password"]
-        .as_str()
-        .filter(|s| (minimum..=72).contains(&s.len()))
-        .ok_or_else(|| format!("Enter a password between {minimum} and 72 bytes."))
-}
-fn verification_code(input: &Value) -> Result<&str> {
-    input["code"]
-        .as_str()
-        .map(str::trim)
-        .filter(|s| (6..=10).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit()))
-        .ok_or_else(|| "Enter the code sent to your email.".into())
-}
-
 pub fn execute(app: &AppHandle, action: &str, input: Value) -> Result<Value> {
     let state = app.state::<State>();
     let dir = &state.dir;
     let online = app.state::<Online>();
     match action {
         "status" => return online.status(dir),
-        "register" => {
-            let reply = request(
-                "auth/v1/signup",
-                &json!({"email":email(&input)?,"password":password(&input,8)?}),
-                None,
-                128 * 1024,
-            )?;
-            if reply["access_token"].is_string() {
-                return Err(
-                    "This project must require email confirmation before account registration."
-                        .into(),
-                );
-            }
-            return Ok(Value::Null);
-        }
-        "recover" => {
-            return request(
-                "auth/v1/recover",
-                &json!({"email":email(&input)?}),
-                None,
-                65536,
-            )
-        }
-        "otp" => {
-            return request(
-                "auth/v1/otp",
-                &json!({"email":email(&input)?,"create_user":true}),
-                None,
-                65536,
-            )
-        }
-        "resend" => {
-            return request(
-                "auth/v1/resend",
-                &json!({"email":email(&input)?,"type":"signup"}),
-                None,
-                65536,
-            )
-        }
-        "login" | "verify" | "otpLogin" | "reset" | "oauth" => {
-            let reply = match action {
-                "oauth" => oauth(input["provider"].as_str().unwrap_or_default(), None)?,
-                "login" => request(
-                    "auth/v1/token?grant_type=password",
-                    &json!({"email":email(&input)?,"password":password(&input,1)?}),
-                    None,
-                    128 * 1024,
-                )?,
-                _ => request(
-                    "auth/v1/verify",
-                    &json!({"email":email(&input)?,"token":verification_code(&input)?,
-                    "type":match action {"verify"=>"signup","reset"=>"recovery",_=>"email"}}),
-                    None,
-                    128 * 1024,
-                )?,
-            };
-            let session = read_session(
-                &reply,
-                input["displayName"]
-                    .as_str()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty() && !s.chars().any(char::is_control)),
-            )?;
-            if action == "reset" {
-                send(
-                    "PUT",
-                    "auth/v1/user",
-                    &json!({"password":password(&input,8)?}),
-                    Some(&session.access),
-                    128 * 1024,
-                )?;
-            }
+        "oauth" => {
+            let reply = oauth(input["provider"].as_str().unwrap_or_default(), None)?;
+            let session = read_session(&reply, None)?;
             {
                 let mut guard = online.load(dir)?;
                 save_session(dir, &session)?;
@@ -588,32 +490,6 @@ pub fn execute(app: &AppHandle, action: &str, input: Value) -> Result<Value> {
             let updated = read_session(&reply, Some(&session.display))?;
             save_session(dir, &updated)?;
             active.session = Some(updated);
-            return Ok(Value::Null);
-        }
-        "unlinkIdentity" => {
-            let id = input["id"]
-                .as_str()
-                .filter(|id| {
-                    id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
-                })
-                .ok_or("Choose a linked provider.")?;
-            return send(
-                "DELETE",
-                &format!("auth/v1/user/identities/{id}"),
-                &Value::Null,
-                Some(&token),
-                65536,
-            )
-            .map_err(Into::into);
-        }
-        "password" => {
-            send(
-                "PUT",
-                "auth/v1/user",
-                &json!({"password":password(&input,8)?}),
-                Some(&token),
-                128 * 1024,
-            )?;
             return Ok(Value::Null);
         }
         "export" => {

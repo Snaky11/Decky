@@ -2,7 +2,7 @@
 
 ## 0.6.0 — The Connected Update
 
-- Added optional Decky Accounts on the existing Workshop Auth service, with verified email, password recovery, Windows-protected sessions, account export and deletion.
+- Added optional Decky Accounts on the existing Workshop Auth service, with Discord sign-in, Windows-protected sessions, account export and deletion. Workshop uses the same Discord session.
 - Added private-by-default gaming profiles, exact-username friend requests, blocking and reporting, opt-in presence, a Home activity widget, and notifications in desktop and Big Picture.
 - Added shareable PNG cards, server-assigned badges, and Workshop account favorites and creator browsing.
 - Enabled Discord Rich Presence by default for new profiles when configured, with contextual activity, reconnection, and separate game-detail consent.

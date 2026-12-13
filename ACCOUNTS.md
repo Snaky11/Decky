@@ -12,21 +12,20 @@ Deploy to a staging Supabase project first. The Windows app runs offline without
    supabase functions deploy workshop --no-verify-jwt
    ~~~
 
-2. In **Authentication → Sign In / Providers**, enable Email and **Confirm email**. Disable anonymous sign-in for Decky's project. Configure SMTP, keep the Auth rate limits enabled, and require a password of at least eight characters. In **Authentication → Email Templates**, add `{{ .Token }}` to **Confirm signup**, **Reset password**, and **Magic Link** so users can copy their verification code into Decky. The Workshop creator form still supports the original email-code sign-in.
+2. Enable Discord in **Supabase → Authentication → Sign In / Providers**. Add the provider callback shown by Supabase to the Discord Developer Portal and keep the Client Secret in Supabase.
+3. In Supabase **Authentication → URL Configuration → Redirect URLs**, allow exactly `http://127.0.0.1:48172/decky-auth`. Decky uses a temporary loopback listener and PKCE. Rich Presence is independent of Discord sign-in. Existing legacy accounts should link Discord before changing their original sign-in provider. Enable **Manual Linking** during that migration if needed.
 
-3. For Google or Discord sign-in, enable each provider under Supabase **Authentication → Sign In / Providers**. Copy the provider callback shown by Supabase into that provider's developer console and enter the provider credentials in Supabase only. Enable **Manual Linking** if users should be able to add or remove providers in Decky. In Supabase **Authentication → URL Configuration → Redirect URLs**, allow exactly `http://127.0.0.1:48172/decky-auth`. Decky uses a temporary loopback listener and PKCE. Desktop IPC Rich Presence is independent of Discord OAuth.
-
-4. Set the project's HTTPS origin and **publishable** key before building. Set the same names in GitHub **Settings → Secrets and variables → Actions → Variables** for CI. Keep the service-role key, database password, Google client secret, and Discord client secret in Supabase or the respective provider.
+4. Set the project's HTTPS origin and **publishable** key before building. Set the same names in GitHub **Settings → Secrets and variables → Actions → Variables** for CI. Keep the service-role key, database password, and Discord client secret in Supabase or the respective provider.
 
    ~~~powershell
    $env:DECKY_WORKSHOP_URL = 'https://YOUR_PROJECT_REF.supabase.co'
    $env:DECKY_WORKSHOP_PUBLISHABLE_KEY = 'sb_publishable_...'
-   $env:DECKY_AUTH_PROVIDERS = 'google,discord'
+   $env:DECKY_AUTH_PROVIDERS = 'discord'
    ~~~
 
-   Omit the third line when using email only. Supabase Realtime should be enabled. The migration adds the small recipient-only inbox revision table to the existing publication. The client uses the Windows TLS stack and falls back to refreshing data over HTTPS.
+   Omit the third line to leave account sign-in unavailable. Supabase Realtime should be enabled. The migration adds the small recipient-only inbox revision table to the existing publication. The client uses the Windows TLS stack and falls back to refreshing data over HTTPS.
 
-5. Build the Windows installer using the existing signing procedure in [GITHUB-RELEASES.md](GITHUB-RELEASES.md). On a test PC, register two email-verified test accounts. Verify profile visibility, friend requests after explicitly allowing them, blocking, presence, logout, and password recovery. Test configured browser providers separately. Then log in with the original Workshop account and verify that **My submissions** retains its existing listings.
+5. Build the Windows installer using the existing signing procedure in [GITHUB-RELEASES.md](GITHUB-RELEASES.md). On a test PC, sign in using two Discord test accounts. Verify profile visibility, friend requests after explicitly allowing them, blocking, presence, and logout. Then log in with the original Workshop account and verify that **My submissions** retains its existing listings.
 
 ## Accounts and privacy
 

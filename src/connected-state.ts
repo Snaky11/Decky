@@ -81,7 +81,7 @@ export function useCommunity(library:Snapshot|null) {
   },[online,profile,share,current,mode]);
   const execute=useCallback(async <T,>(action:string,input:Record<string,unknown>={},reload=true)=>{
     const result=await api<T>(action,input);
-    if(['logout','delete','login','verify','reset','oauth'].includes(action)){
+    if(['logout','delete','oauth'].includes(action)){
       generation.current++;
       setCommunity(undefined);setOnline(false);
       setStatus(previous=>action==='logout'||action==='delete'?{...(previous??emptyStatus),displayName:null}:result as Status);

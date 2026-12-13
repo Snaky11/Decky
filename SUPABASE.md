@@ -14,7 +14,7 @@ supabase db push
 supabase functions deploy workshop --no-verify-jwt
 ```
 
-3. In Supabase **Authentication**, enable the Email provider. Use a production SMTP provider for public traffic. Set the Magic Link email template to show the six-digit code using `{{ .Token }}`. Keep Auth rate limits enabled. The app exchanges the typed email code for the same Decky Accounts session and encrypts the local session file with Windows DPAPI.
+3. Enable **Discord** sign-in using [Decky Accounts setup](ACCOUNTS.md). Workshop and the rest of Decky share the same session. The local session file is encrypted with Windows DPAPI.
 4. In **Project Settings → API Keys**, copy the project HTTPS URL and the publishable key beginning with `sb_publishable_`. Set these two public build variables or GitHub Actions repository variables.
 
 ```powershell
@@ -25,7 +25,7 @@ npm run tauri build -- --bundles nsis
 
 The desktop build rejects a non-publishable key. Keep the service-role and server secrets in Supabase or on the optional announcement worker. The Edge gateway permits anonymous calls to this function because public listing and download are anonymous. The function checks Supabase Auth before any creator action and checks ownership inside the publishing transaction. Direct REST table access and public bucket access are denied to app roles.
 
-5. Start a configured build. Open **Workshop → Community** and test an anonymous browse from a fresh profile. Sign in with a test email. Save a local draft with its asset-rights confirmation, open the draft in **My Workshop**, choose **Publish draft**, and submit it for review. Check that an unauthenticated session can see the listing only after approval.
+5. Start a configured build. Open **Workshop → Community** and test an anonymous browse from a fresh profile. Sign in with a Discord test account. Save a local draft with its asset-rights confirmation, open the draft in **My Workshop**, choose **Publish draft**, and submit it for review. Check that an unauthenticated session can see the listing only after approval.
 
 ## 2. Review submissions and reports
 
