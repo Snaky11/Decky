@@ -26,16 +26,17 @@ npx supabase@3.6.0 db query --remote=biakjwgesmhnkdlfdbyk --file supabase/tests/
 
 The Workshop gateway allows anonymous browsing. The function validates the signed-in user and ownership for creator actions, ratings, and reports. The audit checks that private tables enforce RLS, clients cannot run moderation operations, the recipient-owned Realtime policy is present, and the storage bucket stays private. Every audit row should say passes is true. [Supabase Edge Function authentication](https://supabase.com/docs/guides/functions/auth)
 
-## 3. Enable email codes in Supabase
+## 3. Set up email delivery and verification codes
 
 1. Open [Authentication in the Decky project](https://supabase.com/dashboard/project/biakjwgesmhnkdlfdbyk/auth/providers). In the Email provider, keep **Confirm email** enabled.
-2. In **Authentication → Email Templates**, add the following line to **Confirm signup**, **Reset password**, and **Magic Link**. Supabase fills it in with a new code when it sends the email.
+2. Configure custom SMTP under **Authentication → SMTP Settings** with a verified sender from your email provider. Enter the SMTP credentials directly in Supabase. New free-tier projects need custom SMTP to unlock the template editor, and the default mail service can only send to project team members. [Supabase template policy](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+3. In **Authentication → Email Templates**, add the following line to **Confirm signup**, **Reset password**, and **Magic Link**. Supabase fills it in with a new code when it sends the email.
 
    ~~~html
    <p>Your Decky code is <strong>{{ .Token }}</strong>.</p>
    ~~~
 
-3. Configure custom SMTP before inviting public users. Supabase's default mail service is limited to project team addresses. Test signup, recovery, and Workshop sign-in from a test account you control. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+4. Test signup, recovery, and Workshop sign-in from a test account you control. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
 ## 4. Configure optional Discord and Google sign-in
 
