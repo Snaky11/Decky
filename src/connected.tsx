@@ -3,6 +3,7 @@ import { Bell } from 'lucide-react';
 import type { Snapshot } from './model';
 import { type Connected, type Preview, statusLabel, useActions, useConnected } from './connected-state';
 import { ProfileCard, ProfileEditor, ProfilePreview, ShareCard } from './connected-profile';
+import { FriendMessages } from './friend-messages';
 import './connected.css';
 
 function AccountForm({connected}:{connected:Connected}){
@@ -46,6 +47,7 @@ function Contacts({connected,blockedOnly=false}:{connected:Connected;blockedOnly
   const [found,setFound]=useState<{username:string;profile?:Preview;requestable?:boolean}>();
   const [report,setReport]=useState<string>();
   const [reason,setReason]=useState('');
+  const [conversation,setConversation]=useState<string>();
   const {run,busy,message}=useActions();
   const {community}=connected;
   if(!community)return null;
@@ -57,6 +59,8 @@ function Contacts({connected,blockedOnly=false}:{connected:Connected;blockedOnly
   });
   const act=(operation:string,username:string,label:string)=><button className="button small" disabled={busy} onClick={()=>change(operation,username)}>{label}</button>;
   const friendRows=community.relationships;
+  const friend=!blockedOnly&&friendRows.find(row=>row.accepted&&row.username===conversation);
+  if(friend)return <FriendMessages key={friend.username} friend={friend} connected={connected} back={()=>setConversation(undefined)}/>;
   return <>
     {!blockedOnly&&<>
       <section className="connected-panel"><h2>Find a friend</h2>
@@ -83,7 +87,7 @@ function Contacts({connected,blockedOnly=false}:{connected:Connected;blockedOnly
         {!friendRows.some(friend=>friend.accepted)&&<p className="muted">Accepted friends will appear here.</p>}
         {friendRows.filter(friend=>friend.accepted).map(friend=><div key={friend.username} className="connected-person">
           <div><strong>{friend.displayName||friend.username}</strong><small>@{friend.username} · {friend.game?'Playing '+friend.game:statusLabel[friend.status]??'Offline'}</small></div>
-          <div className="connected-actions"><button className="button small" disabled={busy} onClick={()=>view(friend.username)}>View profile</button>{act('remove',friend.username,'Remove')}{act('block',friend.username,'Block')}
+          <div className="connected-actions"><button className="button small" onClick={()=>setConversation(friend.username)}>Messages</button><button className="button small" disabled={busy} onClick={()=>view(friend.username)}>View profile</button>{act('remove',friend.username,'Remove')}{act('block',friend.username,'Block')}
           <button className="button small" onClick={()=>setReport(friend.username)}>Report</button></div>
         </div>)}
       </section>
@@ -158,7 +162,7 @@ function Notifications({connected}:{connected:Connected}){
 
 const tabs=[['profile','Profile'],['friends','Friends'],['notifications','Notifications'],['account','Account'],['privacy','Privacy']] as const;
 type Tab=typeof tabs[number][0];
-export function CommunityPage({initial,library,embedded=false}:{initial:Tab;library:Snapshot|null;embedded?:boolean}){
+export function CommunityPage({initial,library,embedded=false,panel=false}:{initial:Tab;library:Snapshot|null;embedded?:boolean;panel?:boolean}){
   const connected=useConnected();
   const [tab,setTab]=useState(initial);
   const {run,message,busy}=useActions();
@@ -180,11 +184,11 @@ export function CommunityPage({initial,library,embedded=false}:{initial:Tab;libr
   else if(tab==='friends')content=<><Contacts connected={connected}/><section className="connected-panel"><h2>Shared friend activity</h2><ActivityWidget/></section></>;
   else content=<>{community.preview&&<><ProfilePreview value={community.preview} visibility={community.profile.fields.visibility}/><ShareCard profile={community.preview} library={library}/></>}
     <ProfileEditor key={community.profile.username} connected={connected} library={library}/>{community.profile.fields.shareActivity&&<ActivityComposer connected={connected} library={library}/>}</>;
-  return <div className={embedded?'connected':'screen connected'}>
-    {!embedded&&<header className="connected-heading"><h1>{tabs.find(([key])=>key===tab)?.[1]}</h1>
+  return <div className={embedded||panel?'connected':'screen connected'}>
+    {!embedded&&(!panel||(online&&community?.profile))&&<header className="connected-heading">{!panel&&<h1>{tabs.find(([key])=>key===tab)?.[1]}</h1>}
       {online&&community?.profile&&<label>Online status<select value={mode} onChange={e=>setMode(e.target.value)}>{Object.entries(statusLabel).filter(([key])=>key!=='playing').map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>}
     </header>}
-    {!embedded&&<nav className="connected-actions" aria-label="Decky account sections">{tabs.map(([key,label])=><button className={key===tab?'button primary':'button'} key={key} aria-current={key===tab?'page':undefined} onClick={()=>setTab(key)}>{key==='notifications'&&<Bell size={16}/>} {label}{key==='notifications'&&unread>0?' ('+unread+')':''}</button>)}</nav>}
+    {!embedded&&<nav className="connected-actions" aria-label="Decky account sections">{tabs.filter(([key])=>panel||key!=='profile').map(([key,label])=><button className={key===tab?'button primary':'button'} key={key} aria-current={key===tab?'page':undefined} onClick={()=>setTab(key)}>{key==='notifications'&&<Bell size={16}/>} {label}{key==='notifications'&&unread>0?' ('+unread+')':''}</button>)}</nav>}
     {content}
   </div>;
 }

@@ -11,7 +11,7 @@ import { Empty } from './widgets';
 import { RetroScreen } from './retro';
 import type { WorkshopEffects } from './workshop';
 
-export const picturePages=['Home','Library','Collections','Favorites','Statistics','Performance','Settings','Retro','Workshop','Updates','Profile','Friends','Notifications'] as const;
+export const picturePages=['Home','Library','Collections','Favorites','Statistics','Performance','Settings','Retro','Workshop','Updates','Friends','Notifications'] as const;
 export type PicturePage=typeof picturePages[number];
 export type PicturePower={percent:number|null; connection:string|null;seconds:number|null};
 export const timeLabel=(value:Date)=>value.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
@@ -65,12 +65,12 @@ function Shelf({title,games,art,highlight,choose,limit=14}:{title:string;games:G
   </div></section>;
 }
 
-export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,launch,like,save,individual,notify,workshop,updates,community,layout,backdrop}:{
+export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,launch,like,save,individual,notify,workshop,updates,community,profile,layout,backdrop}:{
   data:Snapshot;page:PicturePage;setPage:(page:PicturePage)=>void;exit:()=>void;search:()=>void;quick:()=>void;shuffle:(scope?:string)=>void;
   open:(game:Game)=>void;launch:(game:Game)=>void;save:(patch:Partial<Settings>)=>Promise<boolean>;individual?:Game;
   like:(game:Game)=>void;
   notify:(message:string,error?:boolean)=>void;
-  workshop:ReactNode;updates:ReactNode;community:ReactNode;layout:WorkshopEffects['layout'];backdrop?:CSSProperties;
+  workshop:ReactNode;updates:ReactNode;community:ReactNode;profile:ReactNode;layout:WorkshopEffects['layout'];backdrop?:CSSProperties;
 }){
   const [highlighted,setHighlighted]=useState<string>();
   const [collection,setCollection]=useState('');
@@ -120,7 +120,7 @@ export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,lau
       <div className="bp-status"><time>{timeLabel(clock)}</time>{power?.percent!=null&&<span title={powerLabel(power)}><Battery size={18}/> {power.percent}%</span>}
         {active&&<span title={active.name}><Gamepad2 size={18}/> {active.battery??'Connected'}</span>}</div>
       <div className="bp-tools"><button type="button" className="button" onClick={search}><Search size={18}/> Search</button>
-        <button className="button" onClick={quick}>Quick menu</button><button className="button" onClick={exit}><ArrowLeft size={16}/> Exit Big Picture</button></div>
+        <button className="button" onClick={quick}>Quick menu</button><button className="button" onClick={exit}><ArrowLeft size={16}/> Exit Big Picture</button>{profile}</div>
     </header>
     <main className="bp-content" ref={main}>
       {useHero&&<section className="bp-hero">
@@ -157,7 +157,7 @@ export function BigPicture({data,page,setPage,exit,search,quick,shuffle,open,lau
       {page==='Performance'&&<div className="bp-pane"><Performance settings={data.settings} save={save}/></div>}
       {page==='Retro'&&<RetroScreen data={data} open={open} like={like} shuffle={shuffle} notify={notify} big/>}
       {page==='Workshop'&&workshop}
-      {['Profile','Friends','Notifications'].includes(page)&&community}
+      {['Friends','Notifications'].includes(page)&&community}
       {page==='Updates'&&<section className="bp-pane bp-shelves"><h1>Updates</h1>{updates}</section>}
       {page==='Settings'&&<section className="bp-pane bp-shelves">
         <h1>Controller & Big Picture</h1><ControllerSettings settings={data.settings} save={save} compact/>

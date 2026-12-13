@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3 — Security maintenance
+
+- Updated the bundled SQLite to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html).
+
+## 0.6.2 — Friend messages
+
+- Added one-to-one text messaging for accepted Decky friends, with conversation history and private delivery.
+- Messaging requires the 0.6.2 Supabase migration.
+
+## 0.6.1 — Profile panel
+
+- Moved Profile into a right-side panel opened from a round friends button in the top-right corner. The panel also works in Big Picture.
+
 ## 0.6.0 — The Connected Update
 
 - Added optional Decky Accounts on the existing Workshop Auth service, with Discord sign-in, Windows-protected sessions, account export and deletion. Workshop uses the same Discord session.

@@ -30,14 +30,14 @@ export function SearchField({value, set}: {value: string; set: (value: string) =
   return <label className="searchbox"><Search size={17}/><input type="search" placeholder="Search games" aria-label="Search games" value={value} onChange={e => set(e.target.value)}/>{value && <button className="icon-btn" aria-label="Clear search" onClick={() => set('')}><X size={15}/></button>}</label>;
 }
 
-export function Dialog({title, children, close, className=''}: {title: string; children: ReactNode; close: () => void; className?:string}) {
+export function Dialog({title, children, close, className='', id, closeLabel='Close dialog'}: {title: string; children: ReactNode; close: () => void; className?:string; id?:string; closeLabel?:string}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
     if (document.documentElement.dataset.input === 'controller') ref.current?.querySelector<HTMLElement>('[data-pad-initial]')?.focus();
   }, []);
-  return <dialog ref={ref} className={`dialog ${className}`} aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.currentTarget === e.target) close(); }}>
-    <section><header><h2>{title}</h2><button className="icon-btn" onClick={close} aria-label="Close dialog"><X size={19}/></button></header>{children}</section>
+  return <dialog ref={ref} id={id} className={`dialog ${className}`} aria-label={title} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.currentTarget === e.target) close(); }}>
+    <section><header><h2>{title}</h2><button className="icon-btn" onClick={close} aria-label={closeLabel}><X size={19}/></button></header>{children}</section>
   </dialog>;
 }
 

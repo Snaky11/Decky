@@ -8,7 +8,7 @@ export type GameStatus = keyof typeof statusNames;
 export type NoticeKind = 'games'|'scan'|'themes'|'backup'|'errors'|'updates'|'general';
 export type Appearance = {palette:'original'|'midnight'|'graphite'|'frost'|'oled';coverSize:number;sidebarWidth:number;compact:boolean;speed:number;radius:number;backgroundBlur:number;backgroundOpacity:number;backgroundEnabled:boolean};
 export type Section = keyof typeof sections;
-export type Page = 'Home' | 'Library' | 'Statistics' | 'Performance' | 'Workshop' | 'Friends' | 'Profile' | 'Settings' | 'Updates';
+export type Page = 'Home' | 'Library' | 'Statistics' | 'Performance' | 'Workshop' | 'Friends' | 'Settings' | 'Updates';
 export type Settings = {
   theme: 'dark' | 'light' | 'system'; accent: string; scale: number; animations: boolean; splash: boolean; splashAlwaysAnimate: boolean;
   autostart: boolean; minimizeTray: boolean; closeTray: boolean; remember: boolean; autoscan: boolean;

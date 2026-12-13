@@ -20,6 +20,10 @@ type Community = {
 export const api = <T,>(action:string,input:Record<string,unknown>={})=>call<T>('connected',{action,input});
 export const statusLabel:Record<string,string>={online:'Online',away:'Away',dnd:'Do Not Disturb',invisible:'Invisible',offline:'Offline',playing:'Playing'};
 export const errorText=(err:unknown)=>err instanceof Error?err.message:String(err);
+function subscribeToChanges(listener:()=>void){
+  const subscription=listen('decky-connected-changed',listener);
+  return ()=>{void subscription.then(off=>off()).catch(()=>{});};
+}
 const emptyStatus:Status={configured:false,displayName:null,providers:[]};
 let noticeSerial=0;
 
@@ -95,7 +99,7 @@ export function useCommunity(library:Snapshot|null) {
     const created_at=new Date().toISOString();
     setLocal(rows=>rows[0]?.message===message?rows:[{id,kind,message,created_at,read:false},...rows].slice(0,40));
   },[]);
-  return {status,community,online,mode,setMode,execute,refresh,addLocal,local,setLocal};
+  return {status,community,online,mode,setMode,execute,refresh,addLocal,local,setLocal,subscribeToChanges};
 }
 export type Connected=ReturnType<typeof useCommunity>;
 export const CommunityContext=createContext<Connected|null>(null);

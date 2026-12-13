@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createRoot } from 'react-dom/client';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Activity, BarChart3, Bell, BookOpen, CircleUserRound, ChevronLeft, ChevronRight, Gamepad2, House, Maximize, MessageCircle, Minus, RefreshCw, Settings as SettingsIcon, Square, Users, Wrench, X } from 'lucide-react';
+import { Activity, BarChart3, Bell, BookOpen, ChevronLeft, ChevronRight, Gamepad2, House, Maximize, MessageCircle, Minus, RefreshCw, Settings as SettingsIcon, Square, Users, Wrench, X } from 'lucide-react';
 import { Art, ArtworkRevision, WorkshopArtwork, clearImages, invalidateImage } from './art';
 import { Mark, Splash, Wordmark } from './brand';
 import { call, canLaunch, gamePlatform, type Game, type NoticeKind, type Page, type Settings, type Snapshot } from './model';
@@ -29,7 +29,7 @@ import './workshop.css';
 
 const items = [
   ['Home', House], ['Library', BookOpen], ['Statistics', BarChart3], ['Performance', Activity],
-  ['Workshop', Wrench], ['Friends', Users], ['Profile', CircleUserRound], ['Settings', SettingsIcon], ['Updates',RefreshCw],
+  ['Workshop', Wrench], ['Friends', Users], ['Settings', SettingsIcon], ['Updates',RefreshCw],
 ] as const;
 
 type Confirmation = {title: string; description: string; action: string; run: () => void};
@@ -49,6 +49,8 @@ function App() {
   const dnd=useRef(false);
   dnd.current=connected.mode==='dnd';
   const [notificationCenter,setNotificationCenter]=useState(false);
+  const [profileOpen,setProfileOpen]=useState(false);
+  const profileTrigger=useRef<HTMLButtonElement>(null);
   const [themeStudio,setThemeStudio]=useState(false);
   const [failure, setFailure] = useState('');
   const [page, setPage] = useState<Page>('Home');
@@ -380,6 +382,13 @@ function App() {
     void call('discord_context',{page:context}).catch(()=>{});
   },[big,picture,page,retroSection,themeStudio]);
   const unread=connected.local.some(item=>!item.read)||connected.community?.notices.some(item=>!item.read);
+  const profileButton=<button ref={profileTrigger} className="profile-trigger" type="button"
+    aria-label="Open Profile" title="Profile" aria-haspopup="dialog" aria-expanded={profileOpen}
+    aria-controls={profileOpen?'decky-profile-panel':undefined} onClick={()=>setProfileOpen(true)}><Users size={17} aria-hidden="true"/></button>;
+  const closeProfile=()=>{
+    setProfileOpen(false);
+    requestAnimationFrame(()=>profileTrigger.current?.focus());
+  };
   const renderWorkshop=(options?:{big?:boolean;manage?:boolean})=>data&&<Workshop data={data} notify={notify} save={save} discord={discord} studioActive={setThemeStudio} {...options}/>;
   const renderUpdate=(compact=false)=>data&&<UpdateControls notify={notify} settings={data.settings} save={save} available={availableUpdate} onAvailable={setAvailableUpdate} compact={compact}/>;
   return <CommunityContext.Provider value={connected}><WorkshopArtwork.Provider value={appliedArt}><div className="decky-workspace" data-studio={!!workshopStyle} style={studioVariables(workshopStyle,big)}>
@@ -388,11 +397,12 @@ function App() {
     {big&&data?<ArtworkRevision value={artVersion}><BigPicture data={data} page={picture} setPage={picturePage}
       exit={()=>void setPictureMode(false)} search={()=>setMenu('search')} quick={()=>setMenu('quick')} shuffle={openShuffle}
       open={openAction} launch={launch} save={save} like={actions.like} individual={data.games.find(g=>g.id===individual)} notify={notify}
-      workshop={renderWorkshop({big:true})} updates={renderUpdate(true)} community={<CommunityPage key={picture} initial={picture==='Friends'?'friends':picture==='Notifications'?'notifications':'profile'} library={data}/>} layout={workshop.layout} backdrop={backdropStyle as CSSProperties|undefined}/></ArtworkRevision>:
+      workshop={renderWorkshop({big:true})} updates={renderUpdate(true)} community={<CommunityPage key={picture} initial={picture==='Notifications'?'notifications':'friends'} library={data}/>} profile={profileButton} layout={workshop.layout} backdrop={backdropStyle as CSSProperties|undefined}/></ArtworkRevision>:
     <div className={`shell ${collapsed ? 'compact' : ''} ${fullscreen ? 'fullscreen' : ''}`} inert={start !== 'ready'}>
       <header className="titlebar" data-tauri-drag-region>
         <div className="title-brand" data-tauri-drag-region><Mark/> <span data-tauri-drag-region>Decky</span></div>
         <div className="window-actions">
+          {!fullscreen&&profileButton}
           <button aria-label={unread?"Notifications, unread items":"Notifications"} title="Notification center" onClick={()=>setNotificationCenter(true)}><Bell size={16}/>{unread&&<i className="update-dot"/>}</button>
           <button onClick={() => windowAction(call('minimize'))} aria-label="Minimize" title="Minimize"><Minus size={16}/></button>
           <button onClick={() => windowAction(desktop.toggleMaximize())} aria-label="Maximize or restore" title="Maximize or restore"><Square size={12}/></button>
@@ -414,7 +424,7 @@ function App() {
       </aside>
       <main ref={scroller} id="content">
         <ArtworkRevision value={artVersion}>
-        {fullscreen && <button className="exit-fullscreen button" onClick={toggleFullscreen}><Maximize size={15}/> Exit fullscreen</button>}
+        {fullscreen && <div className="exit-fullscreen fullscreen-tools"><button className="button" onClick={toggleFullscreen}><Maximize size={15}/> Exit fullscreen</button>{profileButton}</div>}
         {failure && !data && <div className="screen"><h1>Decky could not open its library</h1><p className="muted">{failure}</p><button className="button" onClick={() => windowAction(refresh())}>Try again</button></div>}
         {!data && !failure && start === 'ready' && <div className="screen"><p className="muted" role="status">Opening your library…</p></div>}
         {data && (game ? <Details key={game.id} game={game} data={data} actions={actions} back={() => {setSelected(null);scroller.current?.scrollTo({top:0});}} artVersion={artVersion}
@@ -429,12 +439,15 @@ function App() {
           : page === 'Performance' ? <Performance settings={data.settings} save={save}/>
           : page === 'Workshop' ? renderWorkshop()
           : page === 'Updates' ? renderUpdate()
-          : page === 'Friends' || page === 'Profile' ? <CommunityPage key={page} initial={page==='Friends'?'friends':'profile'} library={data}/>
+          : page === 'Friends' ? <CommunityPage initial="friends" library={data}/>
           : page === 'Settings' ? <SettingsPage key={String(dashboard)} settings={data.settings} save={save} scan={scan} scanning={scanning} chooseDirectory={chooseDirectory} dataAction={dataAction} discord={discord} dashboard={dashboard} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen} previewStartup={() => setStart(startupMode(data.settings))} chooseBackground={()=>void chooseBackground()} notify={notify} enterBig={()=>void setPictureMode(true)} emulation={<EmulationPanel data={data} save={save} launch={launch} notify={notify}/>} workshop={renderWorkshop({manage:true})} updates={renderUpdate(true)} account={<CommunityPage initial="account" embedded library={data}/>} privacy={<CommunityPage initial="privacy" embedded library={data}/>}/>
           : null)}
         </ArtworkRevision>
       </main>
     </div>}
+    {profileOpen&&<Dialog id="decky-profile-panel" title="Profile" closeLabel="Close Profile" close={closeProfile} className="profile-panel">
+      <div className="profile-panel-content"><CommunityPage initial="profile" library={data} panel/></div>
+    </Dialog>}
     {notificationCenter&&<Dialog title="Notifications" close={()=>setNotificationCenter(false)}><CommunityPage initial="notifications" library={data} embedded/></Dialog>}
     {start === 'waiting' && <div className="startup-black"/>}
     {(start === 'animated' || start === 'still') && <Splash animated={start === 'animated'} finish={() => setStart('ready')}/>}

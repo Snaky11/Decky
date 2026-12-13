@@ -5,8 +5,11 @@ import { Dialog } from './widgets';
 import type { Notify } from './workshop';
 
 export type Release={version:string;notes:string|null;size:number|null};
-export const version='0.6.0';
+export const version='0.6.3';
 const history:Record<string,string[]>={
+  '0.6.3':['Updated the bundled SQLite to address a database security advisory.'],
+  '0.6.2':['Added private one-to-one messages between accepted Decky friends.'],
+  '0.6.1':['Moved Profile to a right-side panel opened by the friends button in the top-right corner.'],
   '0.6.0':['Optional Decky Accounts with Discord sign-in, gaming profiles, friends and notifications.','Contextual Discord Rich Presence with separate game sharing controls.','Private-by-default profiles and shared Workshop account ownership.'],
   '0.5.1':['Added the official Decky Discord invite.','Restored the original Decky logo in Windows.'],
   '0.5.0':['Workshop packages, Theme Studio, Dashboard Studio, and local artwork management.','Optional community Workshop with moderation.','Stable and beta channels with signed downloads and separate install confirmation.'],

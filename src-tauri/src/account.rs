@@ -457,6 +457,30 @@ pub fn execute(app: &AppHandle, action: &str, input: Value) -> Result<Value> {
         .credentials(dir, true)?
         .ok_or("Sign in to your Decky account first.")?;
     match action {
+        "messages" | "sendMessage" => {
+            let operation = if action == "messages" {
+                "thread"
+            } else {
+                "send"
+            };
+            return send(
+                "POST",
+                "rest/v1/rpc/decky_messages",
+                &json!({"action":operation,"input":input}),
+                Some(&token),
+                512 * 1024,
+            )
+            .map_err(|failure| match failure {
+                Failure::Status(404) => {
+                    "Messaging needs the Decky 0.6.2 database migration.".into()
+                }
+                Failure::Status(403) => "This conversation is no longer available.".into(),
+                Failure::Status(400 | 422) => {
+                    "The message could not be accepted. Check its length and try again.".into()
+                }
+                other => other.into(),
+            });
+        }
         "identities" => {
             let result = send(
                 "GET",

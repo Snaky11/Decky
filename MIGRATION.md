@@ -1,5 +1,9 @@
 # Decky data migrations
 
+## 0.6.2 friend messages
+
+Apply `supabase/migrations/202612130002_friend_messages.sql` after the Connected migration on the Supabase project used by Decky. It adds a private table and an authenticated messaging endpoint. Current friendship and block settings control access to conversation history. The local SQLite schema stays the same. See [live setup](LIVE-SETUP.md#1-apply-the-database-migrations) for the migration commands.
+
 ## 0.5.x to 0.6.0
 
 The per-user Windows application identifier and SQLite schema stay the same. Older preferences load with defaults for new fields. An existing Discord Rich Presence preference and application ID are retained. A missing master preference defaults to enabled, while sharing individual games stays off until enabled. Account credentials are stored separately in a Windows DPAPI-protected file. Local application backups remain independent of the online account export.

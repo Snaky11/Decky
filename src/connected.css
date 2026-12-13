@@ -24,3 +24,57 @@
 .connected-card-preview{width:min(100%,580px);display:block;margin:1rem 0;border-radius:var(--radius,12px)}
 .connected details{margin-top:.8rem}
 .connected details summary{cursor:pointer}
+.profile-trigger,.window-actions .profile-trigger {
+  display:grid;place-items:center;flex:0 0 auto;
+  width:1.95rem;height:1.95rem;aspect-ratio:1;margin:auto .4rem;
+  border:1px solid var(--line);border-radius:50%;
+  background:var(--raised);color:var(--text);
+}
+.window-actions .profile-trigger {
+  width:min(1.95rem,calc(var(--chrome) - 6px));
+  height:min(1.95rem,calc(var(--chrome) - 6px));
+}
+.profile-trigger:hover,.profile-trigger[aria-expanded=true] {
+  border-color:var(--accent);background:var(--hover);
+}
+.bp-tools .profile-trigger,.fullscreen-tools .profile-trigger { margin:0; }
+.fullscreen-tools { display:flex;align-items:center;gap:.5rem; }
+.dialog.profile-panel {
+  inset:0 0 0 auto;margin:0;
+  width:min(32rem,100vw);height:100dvh;max-width:none;max-height:none;
+  border-width:0 0 0 1px;border-radius:0;overflow:hidden;
+  box-shadow:-1rem 0 3rem #0006;
+}
+.dialog.profile-panel::backdrop { background:#0006; }
+.dialog.profile-panel > section {
+  height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;
+}
+.dialog.profile-panel > section > header {
+  margin:0;padding:.85rem 1.15rem;
+  background:var(--panel);border-bottom:1px solid var(--line);
+}
+.profile-panel > section > header h2 { margin:0;font-size:1.15rem; }
+.profile-panel-content { overflow-y:auto;overscroll-behavior:contain;padding:0 1rem 1rem; }
+.profile-panel-content .connected { padding-top:.85rem; }
+.profile-panel-content .connected-panel { padding:.9rem 1rem; }
+.profile-panel-content .connected-heading { margin:0; }
+.profile-panel-content nav[aria-label="Decky account sections"] {
+  position:sticky;top:0;z-index:1;
+  background:var(--panel);padding:.25rem 0 .55rem;
+  gap:.35rem;
+}
+.profile-panel-content nav .button { padding-inline:.65rem; }
+.message-thread,.message-compose { display:grid;gap:.75rem; }
+.message-thread > header { margin:0; }
+.message-history { display:flex;flex-direction:column;gap:.5rem;max-height:min(44dvh,24rem);min-height:5rem;overflow:auto;overscroll-behavior:contain;padding:.35rem; }
+.message-bubble { align-self:flex-start;max-width:88%;padding:.45rem .7rem;background:var(--raised);border-radius:.7rem; }
+.message-bubble[data-mine=true] { align-self:flex-end;background:color-mix(in srgb,var(--accent) 13%,var(--raised)); }
+.message-bubble p { color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere; }
+.message-bubble small { color:var(--muted);font-size:.7rem; }
+.message-compose textarea { width:100%;min-height:3rem; }
+.message-compose > button { justify-self:end; }
+:root[data-motion=on] .profile-panel[open] { animation:profile-panel-in 180ms ease-out; }
+@keyframes profile-panel-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
+@media(prefers-reduced-motion:reduce) {
+  :root[data-motion=on] .profile-panel[open] { animation:none; }
+}
