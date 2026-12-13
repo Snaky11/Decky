@@ -591,7 +591,8 @@ pub async fn workshop_list(app: AppHandle) -> Result<Value> {
         let mut rows=stmt.query([]).map_err(error)?;
         while let Some(row)=rows.next().map_err(error)?{
             let id:String=row.get(0).map_err(error)?;
-            let status=(row.get(2).map_err(error)?,row.get(3).map_err(error)?,row.get(4).map_err(error)?,row.get(5).map_err(error)?,row.get(6).map_err(error)?,row.get(7).map_err(error)?,row.get(8).map_err(error)?);
+            let bytes=u64::try_from(row.get::<_,i64>(7).map_err(error)?).map_err(error)?;
+            let status=(row.get(2).map_err(error)?,row.get(3).map_err(error)?,row.get(4).map_err(error)?,row.get(5).map_err(error)?,row.get(6).map_err(error)?,bytes,row.get(8).map_err(error)?);
             let item=match official.remove(&id){
                 Some(p)=>listing(&p,status),
                 None=>{
